@@ -2,7 +2,7 @@ import {WORK_COPY} from './work-copy.js';
 import {buildWorkZip,exportWorkBackup,importWorkBackup,readWorkZip,MAX_WORK_BACKUP_BYTES,WORK_BACKUP_NAME,WORK_READABLE_NAME} from './work-package.mjs';
 import {importDocument,MAX_DOCUMENT_BYTES} from './document-format.mjs';
 import {importCapsuleBackup,MAX_BACKUP_BYTES} from './capsule-backup.mjs';
-import {capsuleHtml} from './capsule-panel.js';
+import {capsuleHtml,isFilePreview} from './capsule-panel.js';
 
 const h=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const copy=lang=>WORK_COPY[lang]||WORK_COPY.it;
@@ -22,9 +22,10 @@ export function createWorkPanel({getFolder,getSnapshot,acceptSaved,restoreSnapsh
  let busy=false,status='',epoch=0,rows=[],listed=false,pending=null,portable=false;
  const lang=()=>getLanguage(),c=()=>copy(lang());
  function render(){
+  if(isFilePreview())return `<aside class="core-card work-save" aria-label="${h(c().title)}"><p id="work-save-status" role="status">${h(c().previewOnly)}</p></aside>`;
   const folder=getFolder(),ready=folder?.getState().connected,disabled=busy||isPreparing();
   const folderHint=folder&&!ready&&!disabled&&(!status||portable)?(portable?c().retryFolder:c().setup):'';
-  return `<aside class="core-card work-save" aria-label="${h(c().title)}"><div><h4>${h(c().title)}</h4><p>${h(c().lead)}</p></div><div class="core-actions">${btn(c().save,folderHint?'data-work-save aria-describedby="work-save-folder-hint"':'data-work-save',true,disabled)}${btn(c().open,'data-work-open',false,disabled)}</div>${folderHint?`<small id="work-save-folder-hint">${h(folderHint)}</small>`:''}<p id="work-save-status" role="status" aria-live="polite">${h(status||(isPreparing()?c().waiting:''))}</p>${portable?btn(c().download,'data-work-download',false,disabled):''}${pending?btn(c().confirm,'data-work-confirm',false,disabled):''}${listed?`<div id="work-package-list"><p>${h(rows.length?c().choose:c().empty)}</p>${rows.map(row=>`<article class="work-snapshot"><strong>${h(displayDate(row.lastModified,lang()))}</strong><small>${h(row.name.split('-').at(-2)?.slice(0,8)||'')}</small>${btn(c().openThis,`data-work-package-open="${h(row.name)}"`,false,disabled)}</article>`).join('')}${btn(c().openFile,'data-work-file',false,disabled)}</div>`:''}<details class="work-tools"><summary>${h(c().evolutionTitle)}</summary><p>${h(c().evolution)}</p></details><input id="work-import" type="file" accept=".zip,.json,.html,application/zip,application/json,text/html" hidden></aside>`;
+  return `<aside class="core-card work-save" aria-label="${h(c().title)}"><div><h4>${h(c().title)}</h4><p>${h(c().lead)}</p></div><div class="core-actions">${btn(c().save,folderHint?'data-work-save aria-describedby="work-save-folder-hint"':'data-work-save',false,disabled)}${btn(c().open,'data-work-open',false,disabled)}</div>${folderHint?`<small id="work-save-folder-hint">${h(folderHint)}</small>`:''}<p id="work-save-status" role="status" aria-live="polite">${h(status||(isPreparing()?c().waiting:''))}</p>${portable?btn(c().download,'data-work-download',false,disabled):''}${pending?btn(c().confirm,'data-work-confirm',false,disabled):''}${listed?`<div id="work-package-list"><p>${h(rows.length?c().choose:c().empty)}</p>${rows.map(row=>`<article class="work-snapshot"><strong>${h(displayDate(row.lastModified,lang()))}</strong><small>${h(row.name.split('-').at(-2)?.slice(0,8)||'')}</small>${btn(c().openThis,`data-work-package-open="${h(row.name)}"`,false,disabled)}</article>`).join('')}${btn(c().openFile,'data-work-file',false,disabled)}</div>`:''}<details class="work-tools"><summary>${h(c().evolutionTitle)}</summary><p>${h(c().evolution)}</p></details><input id="work-import" type="file" accept=".zip,.json,.html,application/zip,application/json,text/html" hidden></aside>`;
  }
  function build(){
   const snapshot=getSnapshot();
@@ -32,11 +33,15 @@ export function createWorkPanel({getFolder,getSnapshot,acceptSaved,restoreSnapsh
   return {snapshot,backupText,passportHtml:snapshot.passportHtml,capsuleHtmls:snapshot.capsule.copies.map(item=>({name:`Capsula-${item.id}.html`,html:capsuleHtml(item)})),indexHtml:offlineIndex(snapshot.capsule.copies,lang()),guide:`AETERNA Digital Legacy\n\n${c().instructions}\n\n${c().privacy}\n`};
  }
  function downloadPackage(){
-  if(busy||isPreparing())return;
+  if(isFilePreview()||busy||isPreparing())return;
   try{const data=build();download(ZIP_FILE,buildWorkZip(data),'application/zip');pending=data.snapshot;portable=false;status=c().zip;rerender();}
   catch{status=c().error;portable=true;rerender();}
  }
  async function save(){
+  if(isFilePreview()){
+   globalThis.document.querySelector('#work-save-status')?.scrollIntoView({block:'center'});
+   return;
+  }
   if(busy||isPreparing())return;
   const folder=getFolder();if(!folder){downloadPackage();return;}
   const version=epoch;
@@ -73,6 +78,10 @@ export function createWorkPanel({getFolder,getSnapshot,acceptSaved,restoreSnapsh
   }
  }
  function bind(root){
+  if(isFilePreview()){
+   root.querySelectorAll('[data-work-download],[data-work-save-capsule]').forEach(el=>{el.disabled=true;el.setAttribute('aria-describedby','work-save-status');});
+   return;
+  }
   root.querySelectorAll('[data-work-save],[data-work-save-capsule]').forEach(el=>el.addEventListener('click',()=>void save()));
   root.querySelector('[data-work-open]')?.addEventListener('click',()=>void open(root));
   root.querySelectorAll('[data-work-download]').forEach(el=>el.addEventListener('click',downloadPackage));

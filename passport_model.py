@@ -9,6 +9,7 @@ import json
 import re
 import time
 from phone_continuity import validate_continuity, PASSPORT_SCHEMAS, GUARD
+from sme_versions import SME_VERSIONS
 
 
 MAX_PASSPORT_BYTES = 40000
@@ -317,7 +318,8 @@ def validate_services(value):
     current_time = datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
     order_keys = ("reference", "submitted_at", "state", "configuration", "fulfilment")
     for row in array(value["orders"], 20):
-        exact(row, (*order_keys, "delivery_ledger") if type(row) is dict and "delivery_ledger" in row else order_keys)
+        optional = tuple(key for key in ("delivery_ledger", "sme_terms") if type(row) is dict and key in row)
+        exact(row, order_keys + optional)
         reference = row["reference"]
         if type(reference) is not str or not re.fullmatch(r"AO-[A-F0-9]{32}", reference) or reference in references:
             invalid()
@@ -357,6 +359,12 @@ def validate_services(value):
         submitted = timestamp(row["submitted_at"])
         order = {"reference": reference, "submitted_at": submitted, "state": state,
                  "configuration": clean_config, "fulfilment": {"status": status, "delivered_at": delivered}}
+        if "sme_terms" in row:
+            accepted = exact(row["sme_terms"], ("version", "sha256"))
+            if (clean_config["client"] != "PMI" or "businessContinuity" not in clean_config["extras"]
+                    or accepted not in SME_VERSIONS.values()):
+                invalid()
+            order["sme_terms"] = dict(accepted)
         if "delivery_ledger" in row:
             if state != "active" or clean_config["plan"] == "scanner_10":
                 invalid()

@@ -1,3 +1,21 @@
+import {AETERNA_SME_TERMS} from './sme-terms.js';
+import {SME_VERSIONS} from './sme-versions.js';
+const receipts={
+  it:['Condizioni accettate per questo ordine','Per conoscere le condizioni di questo ordine, leggi la ricevuta originale.'],
+  en:['Terms accepted for this order','Check the original receipt for the terms of this order.'],
+  fr:['Conditions acceptées pour cette commande','Consultez le reçu original pour connaître les conditions de cette commande.'],
+  es:['Condiciones aceptadas para este pedido','Consulta el recibo original para conocer las condiciones de este pedido.'],
+  pt:['Condições aceites para este pedido','Consulte o recibo original para conhecer as condições deste pedido.']
+};
+export function orderTerms(order,lang) {
+  const c=order.configuration;
+  if(c.client!=='PMI'||!c.extras.includes('businessContinuity')) return '';
+  const accepted=Object.keys(SME_VERSIONS).find(key=>SME_VERSIONS[key].version===order.sme_terms?.version &&
+    SME_VERSIONS[key].sha256===order.sme_terms?.sha256);
+  const [title,legacy]=receipts[lang]||receipts.it;
+  if(!accepted) return `<aside class="ae-terms"><p>${h(legacy)}</p></aside>`;
+  return `<aside class="ae-terms"><strong>${h(title)}</strong><p lang="${accepted}">${h(AETERNA_SME_TERMS[accepted])}</p><small>${h(SME_VERSIONS[accepted].version)}</small></aside>`;
+}
 import {SERVICE_CATALOG} from './service-catalog.js';
 import {CORE_COPY} from './core-copy.js';
 import {CLIENTS,GOALS,PHASES} from './core-model.mjs';
@@ -92,11 +110,12 @@ export function renderServices(data,locale='it'){
     const list=(keys,label)=>keys.length?`<ul>${keys.map(key=>`<li>${h(label(key))}</li>`).join('')}</ul>`:`<p>${h(copy.none)}</p>`;
     const scope=`<h6>${h(copy.scope)}</h6><dl class="core-field-grid">${COUNTS.map(key=>`<div><dt>${h(catalog.scopeLabels[key])}</dt><dd>${c.counts[key]}</dd></div>`).join('')}</dl><p class="core-small">${h(copy.scopeNote)}</p>`;
     const extras=list(c.extras,key=>catalog.extras[key].name+' — '+catalog.extras[key].description);
+    const terms=orderTerms(order,lang);
     const preparation=order.state==='cancelled'?'':`<h6>${h(copy.preparation)}</h6><p>${h(copy.preparationNote)}</p><div class="core-actions">${preparationPhases(c).map(phase=>`<button type="button" class="core-button" data-service-phase="${phase}">${h(copy.prepare)}: ${h(core.phases[phase].title)}</button>`).join('')}</div>`;
     // Non-active orders cannot advertise an assisted delivery as completed.
     const delivery=active?`<p><strong>${h(copy.fulfilment[f.status])}</strong></p>${f.status==='delivered'?`<p>${h(copy.deliveredAt)}: <time datetime="${h(f.delivered_at)}">${h(format(f.delivered_at))}</time></p>`:''}`:`<p>${h(order.state==='payment_pending'?copy.pending:order.state==='cancelled'?copy.cancelled:copy.review)}</p>`;
     const ledger=active&&c.plan!=='scanner_10'?renderDeliveryLedger(order,DELIVERY_COPY[lang],catalog,format):'';
-    return `<article class="core-card core-service-order"><h5>${h(plan.name)}</h5><dl><div><dt>${h(copy.reference)}</dt><dd><code>${h(order.reference)}</code></dd></div><div><dt>${h(copy.submitted)}</dt><dd><time datetime="${h(order.submitted_at)}">${h(format(order.submitted_at))}</time></dd></div><div><dt>${h(copy.state)}</dt><dd>${h(copy.states[order.state])}</dd></div><div><dt>${h(copy.plan)}</dt><dd>${h(plan.name)}</dd></div><div><dt>${h(copy.client)}</dt><dd>${h(core.clients[c.client])}</dd></div><div><dt>${h(copy.profiles)}</dt><dd>${c.profiles}</dd></div></dl>${ledger}${c.plan==='scanner_10'?`<p class="core-note">${h(copy.scanner)}</p>`:scope}<h6>${h(copy.goals)}</h6>${list(c.goals,key=>goalName(core,key))}<h6>${h(copy.extras)}</h6>${extras}<details><summary>${h(copy.included)}</summary>${list(plan.services,value=>value)}<p>${h(plan.duration)}</p><p>${h(catalog.delivery)}</p></details>${c.plan==='scanner_10'?'':`<h6>${h(copy.delivery)}</h6><p class="core-small">${h(copy.deliveryNote)}</p>${delivery}<p>${h(copy.deliveryDetails)}</p>`}${!active&&c.plan==='scanner_10'?delivery:''}${preparation}</article>`;
+    return `<article class="core-card core-service-order"><h5>${h(plan.name)}</h5><dl><div><dt>${h(copy.reference)}</dt><dd><code>${h(order.reference)}</code></dd></div><div><dt>${h(copy.submitted)}</dt><dd><time datetime="${h(order.submitted_at)}">${h(format(order.submitted_at))}</time></dd></div><div><dt>${h(copy.state)}</dt><dd>${h(copy.states[order.state])}</dd></div><div><dt>${h(copy.plan)}</dt><dd>${h(plan.name)}</dd></div><div><dt>${h(copy.client)}</dt><dd>${h(core.clients[c.client])}</dd></div><div><dt>${h(copy.profiles)}</dt><dd>${c.profiles}</dd></div></dl>${ledger}${terms}${c.plan==='scanner_10'?`<p class="core-note">${h(copy.scanner)}</p>`:scope}<h6>${h(copy.goals)}</h6>${list(c.goals,key=>goalName(core,key))}<h6>${h(copy.extras)}</h6>${extras}<details><summary>${h(copy.included)}</summary>${list(plan.services,value=>value)}<p>${h(plan.duration)}</p><p>${h(catalog.delivery)}</p></details>${c.plan==='scanner_10'?'':`<h6>${h(copy.delivery)}</h6><p class="core-small">${h(copy.deliveryNote)}</p>${delivery}<p>${h(copy.deliveryDetails)}</p>`}${!active&&c.plan==='scanner_10'?delivery:''}${preparation}</article>`;
   }).join(''));
 }
 

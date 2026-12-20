@@ -1,0 +1,168 @@
+/* Shared primitives for the signed-in summaries. */
+.ov-card {
+  background:var(--ov-surface);border:1px solid var(--ov-line);border-radius:20px;
+  color:var(--ov-ink);padding:clamp(20px,2.4vw,32px);min-width:0;
+}
+.ov-title,.ov-options,.ov-state,.ov-link,.ov-skip,.ov-title p,.ov-area-title,.ov-progress,.ov-steps,.ov-step {display:flex;align-items:center}
+.ov-title {justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 0 24px}
+#journey-root .ov-title h3 {margin:0;color:var(--ov-ink);font:400 clamp(2.4rem,4vw,3.35rem)/1.07 Georgia,serif;letter-spacing:-.03em}
+#journey-root .ov-title p {margin:0;gap:9px;color:var(--ov-muted);font-size:.96rem}
+.ov-title .ov-icon,.ov-link .ov-icon {width:18px;height:18px}
+.ov-link,.ov-skip,.ov-step {
+  cursor:pointer;appearance:none;background:none;border:0;text-align:left;gap:10px;
+  min-height:44px;min-width:44px;padding:8px 0;color:var(--ov-gold);
+  font:600 1rem/1.35 "Segoe UI",system-ui,sans-serif;
+}
+.ov-skip {color:var(--ov-muted);font-weight:400;justify-content:center}
+.ov-link:hover,.ov-skip:hover,.ov-step:hover {color:#FFE29C;text-decoration:underline;text-underline-offset:4px}
+.ov-home,.ov-passport {display:grid;grid-template-columns:1.45fr 1fr;gap:24px;align-items:stretch;margin-bottom:22px}
+.ov-daily {display:flex;flex-direction:column;gap:16px}
+.ov-hero {
+  isolation:isolate;position:relative;overflow:hidden;flex:1;display:grid;align-content:center;
+  padding:clamp(24px,3vw,40px);min-height:316px;background:#17232F;border-color:#424B50;
+}
+.ov-landscape {
+  position:absolute;z-index:-1;inset:0;background:url('/assets/horizon.svg') right center / auto 100% no-repeat;
+  mask-image:linear-gradient(90deg,transparent 15%,#0001 35%,#0006 54%,#000 72%);pointer-events:none;
+}
+.ov-task {max-width:65%}
+#journey-root #pulse-heading {
+  display:flex;align-items:center;gap:10px;margin:0 0 26px;color:var(--ov-gold);
+  text-transform:uppercase;font:700 .8rem/1.4 "Segoe UI",system-ui,sans-serif;letter-spacing:.13em;
+}
+#pulse-heading .ov-icon {width:30px;height:27px}
+#journey-root .ov-kind {margin:0 0 6px;font-size:.92rem;color:#CDD6DF;font-weight:600}
+#journey-root .ov-hero h4 {
+  font:400 clamp(1.95rem,2.85vw,2.8rem)/1.09 Georgia,serif;color:#F8F9FA;
+  margin:0 0 14px;letter-spacing:-.025em;text-wrap:balance;
+}
+#journey-root .ov-hero .daily-reason {margin:0 0 24px;max-width:37ch;color:#D0D9E3;line-height:1.5;text-wrap:pretty}
+#daily-action {max-width:100%}
+.ov-icon-wrap {
+  display:grid;place-items:center;flex:none;width:48px;height:48px;border-radius:14px;
+  background:#263340;color:#ECCD85;
+}
+.ov-icon-wrap .ov-icon {width:25px;height:25px}
+.ov-shortcut {
+  display:flex;align-items:center;gap:16px;width:100%;padding:17px 24px;cursor:pointer;
+  font:600 1.1rem/1.35 "Segoe UI",system-ui,sans-serif;text-align:left;
+}
+.ov-shortcut:hover,.ov-areas details:hover {background:#1E2A36}
+.ov-shortcut>.ov-icon,.ov-areas summary>.ov-icon {margin-left:auto;color:var(--ov-muted)}
+#journey-root .ov-shortcut small {display:block;margin-bottom:2px;color:#A8D9D0;font-size:.85rem;font-weight:500;line-height:1.3}
+.ov-shortcut .ov-icon-wrap {background:#1E3439;color:#99D9CA}
+.daily-result {display:flex;gap:2px 10px;flex-wrap:wrap;align-items:baseline;color:var(--ov-muted);font-size:.88rem;line-height:1.45}
+.daily-result strong {color:#B1DDCE;display:inline-flex;align-items:center;gap:8px;font-weight:600}
+.daily-result strong:before {content:"✓";font-size:1.05rem}
+.core-guide .daily-result {margin:16px 0}
+[data-stage=tested] {color:var(--ov-mint)}
+[data-stage=review] {color:#F2C576}
+[data-stage=declared] {color:#A9C9F0}
+[data-stage=empty] {color:#AAB4C0}
+.ov-summary {display:flex;flex-direction:column;justify-content:center;padding-bottom:18px}
+.ov-seal-head {display:flex;align-items:center;gap:19px;margin-bottom:16px}
+.ov-seal {isolation:isolate;position:relative;display:grid;place-items:center;width:92px;aspect-ratio:1;flex:none;overflow:hidden;border-radius:50%;background:radial-gradient(#39362A,transparent 70%)}
+.ov-seal svg {width:100%;height:100%;color:#D8BC74}
+.ov-seal::after {content:"";position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;background:center / 190% auto no-repeat url('/assets/assets/logo.png')}
+#journey-root :is(.ov-summary,.ov-memory,.ov-pass-intro) h4 {font:400 clamp(1.5rem,2vw,1.9rem)/1.15 Georgia,serif;letter-spacing:-.02em;color:var(--ov-ink);margin:0 0 8px}
+#journey-root .ov-summary p,#journey-root .ov-memory p {color:var(--ov-muted);font-size:.93rem;line-height:1.5;margin:0}
+#journey-root .ov-summary ul,#journey-root .ov-areas {list-style:none;padding:0;margin:0}
+#journey-root .ov-summary ul {flex:auto;display:grid}
+#journey-root .ov-summary li {
+  border-top:1px solid var(--ov-line);margin:0;display:flex;align-items:center;justify-content:space-between;
+  flex-wrap:wrap;gap:4px 10px;min-height:50px;padding:11px 0;font-size:1rem;
+}
+.ov-state {gap:6px;font-size:.87rem;font-weight:600;line-height:1.3}
+.ov-state .ov-icon {width:17px;height:17px}
+.ov-summary .ov-link {border-top:1px solid var(--ov-line);padding:16px 0 4px;justify-content:space-between}
+.ov-memory {display:flex;align-items:center;gap:18px;padding:22px 26px;margin:0 0 24px}
+.ov-memory .ov-icon-wrap {color:#D3BCF2;background:#302D42}
+#journey-root .ov-memory p {color:#CDB9E8;margin:0 0 4px}
+#journey-root .ov-memory h4 {font-size:1.38rem;line-height:1.32;margin:0}
+.ov-options {margin-left:auto;gap:16px;flex-wrap:wrap;flex:none}
+/* Passport. Each group expands into the original guided steps. */
+.ov-passport {grid-template-columns:minmax(0, .8fr) minmax(0,1.65fr)}
+.ov-pass-intro {
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;background:radial-gradient(ellipse at 50% 20%,#263340 0%,var(--ov-surface) 70%);
+}
+.ov-pass-intro .ov-seal {width:144px;margin-bottom:24px}
+#journey-root .ov-pass-intro p {line-height:1.5;margin:6px 0 18px}
+#journey-root .ov-pass-intro .ov-next {border-top:1px solid #35434F;padding-top:20px;width:100%;margin-bottom:14px;font-weight:600;color:var(--ov-ink)}
+#journey-root .ov-areas {overflow:clip;align-self:start}
+#journey-root .ov-areas li {margin:0}
+.ov-areas li+li {border-top:1px solid var(--ov-line)}
+.ov-areas summary {
+  display:flex;align-items:center;gap:18px;list-style:none;padding:22px 24px;min-height:100px;
+}
+.ov-areas summary::-webkit-details-marker {display:none}
+.ov-areas details[open] summary>.ov-icon {transform:rotate(90deg)}
+#journey-root .ov-areas summary:focus-visible {outline-offset:-4px}
+.ov-area-title,.ov-progress {flex-direction:column;align-items:start;gap:5px}
+.ov-area-title {flex:auto;color:var(--ov-ink);font:400 1.38rem/1.25 Georgia,serif;letter-spacing:-.01em}
+#journey-root .ov-areas small {
+  display:block;font:400 .9rem/1.45 "Segoe UI",system-ui,sans-serif;letter-spacing:normal;color:var(--ov-muted);
+}
+.ov-progress {flex:none;align-items:end}
+.ov-steps {flex-direction:column;align-items:stretch;padding:0 24px 12px 90px}
+.ov-step {justify-content:space-between;padding:14px 0;border-top:1px solid var(--ov-line)}
+.ov-step small {margin-top:5px}
+#journey-root .work-save {margin-top:24px}
+#journey-root .work-save h4 {font:400 1.45rem/1.3 Georgia,serif}
+#journey-root :is(.work-tools,.core-card,.core-session-note) {scroll-margin-top:12px}
+#journey-root :is(#capsule-title,#ov-diary) {scroll-margin-top:24px}
+@media (max-width:1090px) {
+  .ov-home {grid-template-columns:1.25fr 1fr;gap:16px}
+  .ov-task {max-width:79%}
+  .ov-landscape {background-position:calc(100% + 65px) bottom;background-size:auto 78%}
+  .ov-seal-head {gap:12px}
+  .ov-seal {width:72px}
+  .ov-areas summary {gap:12px;padding:18px}
+  .ov-memory {flex-wrap:wrap}
+  .ov-memory .ov-options {margin-left:66px}
+}
+@media (max-width:880px) {
+  .ov-home,.ov-passport {grid-template-columns:minmax(0,1fr);gap:18px}
+  .ov-task {max-width:62%}
+  .ov-landscape {background-position:right bottom;background-size:auto 100%}
+  .ov-summary .ov-seal {width:88px}
+  .ov-pass-intro {display:grid;grid-template-columns:auto 1fr;column-gap:18px;text-align:left}
+  .ov-pass-intro .ov-seal {grid-row:1/3;width:86px;margin:0}
+  #journey-root .ov-pass-intro p {margin:0}
+  #journey-root .ov-pass-intro .ov-next {grid-column:1/-1;margin:18px 0 10px;padding-top:14px}
+  .ov-pass-intro button {grid-column:1/-1;justify-self:start}
+}
+@media (max-width:600px) {
+  .ov-title {margin:0 0 16px}
+  #journey-root .ov-title p {font-size:.86rem;gap:6px}
+  .ov-hero {padding:22px;min-height:0}
+  .ov-card {border-radius:16px}
+  .ov-daily {gap:12px}
+  .ov-task {max-width:100%}
+  .ov-landscape {background-size:auto 220px;background-position:calc(100% + 48px) 0;mask-image:linear-gradient(90deg,transparent 20%,#0003 58%,#000 86%)}
+  .ov-landscape::after {content:"";position:absolute;inset:0;background:linear-gradient(transparent 62px,#17232F 216px)}
+  #journey-root #pulse-heading {margin-bottom:22px;font-size:.69rem;letter-spacing:.095em}
+  #journey-root .ov-hero h4 {font-size:clamp(1.65rem,7vw,2rem);max-width:82%}
+  #journey-root .ov-kind {font-size:.86rem}
+  #journey-root .ov-hero .daily-reason {margin-bottom:18px}
+  #daily-action {width:100%;justify-content:space-between}
+  .ov-shortcut {padding:14px 16px;font-size:1rem;gap:12px}
+  .ov-icon-wrap {width:42px;height:42px;border-radius:12px}
+  .ov-icon-wrap .ov-icon {width:22px;height:22px}
+  .ov-summary .ov-seal,.ov-pass-intro .ov-seal {width:68px}
+  #journey-root .ov-summary li {font-size:.95rem}
+  .ov-pass-intro {column-gap:14px;padding:18px}
+  .ov-pass-intro button {width:100%;justify-self:stretch}
+  .ov-areas summary {display:grid;grid-template-columns:auto 1fr auto;gap:6px 12px;padding:18px 15px}
+  .ov-areas summary>.ov-icon {grid-area:1/3}
+  .ov-progress {grid-column:2/-1;flex-direction:row;align-items:baseline;gap:5px 10px;flex-wrap:wrap}
+  .ov-area-title {font-size:1.24rem}
+  .ov-steps {padding:0 20px 10px}
+  .ov-memory {display:grid;grid-template-columns:auto 1fr;align-items:start;gap:12px;padding:18px}
+  .ov-memory .ov-options {grid-column:1/-1;margin:0;justify-content:space-between}
+}
+@media (max-width:380px) {
+  .ov-pass-intro .ov-seal {width:54px}
+  .ov-progress {grid-column:1/-1}
+  #journey-root .ov-title p {font-size:.8rem}
+}

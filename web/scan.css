@@ -1,0 +1,24 @@
+#scanner-surface .panel { min-width:0; background:#171e27; border-color:#35414f; overflow-wrap:anywhere; }
+#scanner-surface .scanner-urgent { border-inline-start:3px solid #e2b54a; padding-inline-start:14px; color:#edeff2; }
+#scanner-surface .button.clear { color:#edeff2; background:#202a36; border:1px solid #708090; min-height:46px; }
+#scanner-surface .button.clear:hover { background:#344153; }
+#scanner-surface .button.primary { background:#e2b54a; color:#1a1405; }
+#scanner-surface #scan-transfer { color:#edeff2; margin-block:20px 10px; }
+#scanner-surface .guidance { display:block; }
+#scanner-surface .guidance h3 { margin:20px 0 8px; }
+#scanner-surface .guidance ul { margin-top:0; padding-inline-start:20px; }
+#scanner-surface .guidance a { display:inline-block; padding-block:8px; color:#f0ca6c; }
+#scanner-surface .result-panel { scroll-margin-block-start:18px; }
+#scanner-surface .score-box { min-width:0; }
+#scanner-surface .score-box strong { font-size:2rem; }
+#scanner-surface .scan-next { border-inline-start:3px solid #e2b54a; padding:16px; margin-top:16px; display:flex; gap:16px; flex-wrap:wrap; align-items:center; background:#202a36; }
+#scanner-surface .scan-next>div { flex:1 1 270px; }
+#scanner-surface .scan-next h3 { margin:0; color:#f0ca6c; }
+#scanner-surface .scan-next p { margin:5px 0 0; color:#edeff2; }
+#scan-more summary { padding-block:10px; cursor:pointer; color:#f0ca6c; }
+@media(max-width:720px) {
+  #scanner-surface .result-top { display:block; }
+  #scanner-surface .score-box { align-items:baseline; flex-direction:row; margin:4px 0; gap:4px 12px; flex-wrap:wrap; }
+  #scanner-surface .actions .button { flex:1 1 120px; white-space:normal; }
+  #scanner-surface #save-scan-summary { flex-basis:100%; }
+}

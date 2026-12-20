@@ -1,4 +1,4 @@
-import {blankJourney,validateJourney,importJourney,suggestedPhases,effectivePhaseStatus} from './core-model.mjs';
+import {blankJourney,recordPhase,validateJourney,importJourney,suggestedPhases,effectivePhaseStatus} from './core-model.mjs';
 import {blankCare,validateCare} from './care-model.mjs';
 import {blankContinuity,validateContinuity,invalidateContinuity,invalidateImportedContinuity} from './phone-model.mjs';
 
@@ -30,7 +30,19 @@ function reconcileContinuity(previous,next){if(next.schema!==PHONE_SCHEMA)return
 export function withContinuity(p,continuity,now=new Date().toISOString()){const previous=validatePassport(p),copy=changed(upgradePassport(previous),now);copy.continuity=continuity;return validatePassport(reconcileContinuity(previous,copy));}
 function changed(p,now){const copy=validatePassport(p);iso(now);if(Date.parse(now)<Date.parse(copy.updatedAt))fail();copy.updatedAt=now;return copy;}
 export function withJourney(p,journey,now=new Date().toISOString()){const copy=changed(p,now);copy.journey=validateJourney(journey);return validatePassport(copy);}
-export function withCare(p,care,now=new Date().toISOString()){const copy=changed(p,now);copy.care=validateCare(care,now);const choices=Object.values(copy.care.future);copy.journey.preferences.representation=choices.every(v=>v==='avoid')?'no_replica':choices.every(v=>v==='discuss')?'discuss':'undecided';copy.journey.updatedAt=now;return validatePassport(copy);}
+export function withCare(p,care,now=new Date().toISOString()){const copy=changed(p,now);const previous=copy.care.roles;
+  copy.care=validateCare(care,now);
+  const next=copy.care.roles;
+  const changedRole=previous.length!==next.length || previous.some(old=>{
+    const row=next.find(item=>item.id===old.id);
+    return !row || row.role!==old.role || row.scope!==old.scope || row.alternate!==old.alternate;
+  });
+  const phases=['people','legacy'];
+  // Keep the first setup neutral. A changed assignment cannot inherit an old check.
+  if(changedRole && (previous.length || phases.some(id=>copy.journey.phases[id].updatedAt))){
+    for (const id of phases) copy.journey=recordPhase(copy.journey,id,'review',now);
+  }
+  const choices=Object.values(copy.care.future);copy.journey.preferences.representation=choices.every(v=>v==='avoid')?'no_replica':choices.every(v=>v==='discuss')?'discuss':'undecided';copy.journey.updatedAt=now;return validatePassport(copy);}
 // A proof belongs to the exact service/access/recovery combination that was
 // tested. Changing that combination always clears the proof, even if a stale
 // form submits its checked box (or a caller submits a fresh timestamp). A new

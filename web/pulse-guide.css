@@ -1,0 +1,61 @@
+/* Use the same palette and focus cues as the Guardian configurator. */
+@media screen {
+  html body:has(#protected-area:not([hidden])) {
+    --ov-bg:#0b101c;--ov-surface:#141e30;--ov-line:#33435b;--ov-ink:#f6f8ff;
+    --ov-muted:#c4cfe0;--ov-gold:#ffd470;--ov-mint:#8ddccc;
+    --gold:#ffd470;--panel:#141e30;--line:#33435b;--soft:#c4cfe0;--text:#f6f8ff;
+    background:var(--ov-bg);color:var(--ov-ink);font-family:'Segoe UI',system-ui,sans-serif;
+  }
+  html:not([data-preview-case]) #journey-root .ov-hero{
+    --hero:#081628;background:var(--hero);border:1px solid #354e70;
+    min-height:365px;padding:clamp(22px,3vw,38px);isolation:isolate;
+  }
+  html:not([data-preview-case]) .ov-hero .ov-landscape{
+    inset:0 0 0 auto;width:55%;background:url('/assets/assets/guardian-pulse.png') right top/201% auto no-repeat;background-image:image-set(url('/assets/assets/guardian-pulse.webp') type('image/webp'), url('/assets/assets/guardian-pulse.png') type('image/png'));
+    mask-image:linear-gradient(90deg,transparent 11%,#000 55%);
+  }
+  html:not([data-preview-case]) .ov-hero .ov-landscape:after{
+    content:'';position:absolute;inset:0;background:linear-gradient(0deg,#081628,transparent 45%);
+  }
+  html:not([data-preview-case]) #journey-root .ov-task{max-width:65%;text-shadow:0 1px 9px #081628}
+  #journey-root #daily-action{background:#83deff;color:#081628;padding:14px 20px;font-weight:750}
+  #journey-root .core-more-links{background:#141e30;border:1px solid #50627d;box-shadow:0 16px 38px #0007;border-radius:12px}
+  #journey-root .core-nav #guide-trigger{color:#ffd470;font-weight:750;border-bottom:1px solid #425672}
+  #journey-root .ae-plan-link{margin-right:1rem}
+  #journey-root .ae-terms,#journey-root .ae-role-note{border-left:3px solid #83deff;padding:14px 18px;background:#172b44;margin-block:14px;line-height:1.55}
+  #journey-root .ae-terms strong{color:#a7e8ff}
+  #journey-root .ae-terms p{margin:6px 0 0}
+  #journey-root .ov-summary .ov-link{min-height:44px}
+}
+@media screen and (max-width:600px){
+  html:not([data-preview-case]) #journey-root .ov-task{max-width:100%;padding-top:96px}
+  html:not([data-preview-case]) .ov-hero .ov-landscape{width:80%;height:230px}
+  html:not([data-preview-case]) .ov-hero .ov-landscape:after{background:linear-gradient(0deg,#081628 10%,transparent)}
+  #journey-root .core-more-nav summary#ov-more{width:auto;padding-inline:4px}
+  #journey-root .core-more-nav summary#ov-more span{position:static;clip-path:none;width:auto;height:auto;margin:0;font-size:.81rem}
+}
+body:has(.ae-guide[open]){overflow:hidden}
+.ae-guide{
+  width:min(580px,calc(100vw - 28px));max-width:none;box-sizing:border-box;
+  max-height:85dvh;margin:auto;padding:0 clamp(16px,4vw,28px) 25px;overscroll-behavior:contain;
+  border:1px solid #496385;border-radius:18px;background:#101b2c;color:#f6f8ff;
+  font:1rem/1.53 'Segoe UI',system-ui,sans-serif;box-shadow:0 24px 80px #0009;overflow-wrap:anywhere;
+}
+.ae-guide::backdrop{background:#030912cb;backdrop-filter:blur(4px)}
+.ae-guide header{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;gap:12px;background:#101b2c;padding:18px 0 12px;border-bottom:1px solid #42536a;z-index:1}
+.ae-guide #guide-heading{margin:0;color:#ffd470;font:700 clamp(1.25rem,4vw,1.58rem)/1.15 'Segoe UI',sans-serif}
+.ae-guide p{margin:16px 0;color:#c4cfe0}
+.ae-guide details{background:#192941;border:1px solid #364967;border-radius:10px;margin-top:8px;scroll-margin-top:94px}
+.ae-guide details[open]{border-color:#83deff}
+.ae-guide summary{display:list-item;padding:14px;cursor:pointer;font-weight:650;line-height:1.4}
+.ae-guide summary::marker,.ae-guide li::marker{font-weight:bold;color:#83deff}
+.ae-guide ol{margin:0 15px 16px 0;padding-left:40px}
+.ae-guide li{padding-left:4px;margin:6px 0}
+.ae-guide button{width:auto;min-height:44px;cursor:pointer;font:650 .96rem/1.25 'Segoe UI',sans-serif;border:1px solid #6584aa;background:#1a2c46;color:#fff;border-radius:8px;padding:9px 13px}
+.ae-guide header button{flex:none}
+.ae-guide details p{margin:12px 16px;font-size:.95rem}
+.ae-guide details button{background:#ffd470;color:#0b101c;border:none;margin:0 14px 16px;max-width:calc(100% - 28px)}
+.ae-guide :is(button,summary):focus-visible{outline:3px solid #83deff;outline-offset:3px}
+.ae-guide :is(button,summary):hover{filter:brightness(1.15)}
+
+#journey-root .ov-task .pulse-manual{margin:12px 0 0;font-size:.95rem;line-height:1.4;color:#fff;text-shadow:0 1px 5px #081628;max-width:38ch}

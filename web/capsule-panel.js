@@ -7,6 +7,9 @@ import {qrcodegen} from './qrcodegen.mjs';
 import {EXTRA_COPY} from './extra-copy.js';
 
 const h=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// The review page disables downloads. Even outside that page a browser click
+// only requests a download, it cannot prove the user actually saved a file.
+export const isFilePreview=()=>globalThis.document?.documentElement?.hasAttribute('data-preview-case')===true;
 export function capsuleSvg(text){
  const bytes=new TextEncoder().encode(text);if(bytes.length>MAX_QR_BYTES)throw Error('CAPSULE_TOO_LARGE');
  const segments=[qrcodegen.QrSegment.makeEci(26),qrcodegen.QrSegment.makeBytes(Array.from(bytes))];
@@ -47,9 +50,13 @@ export function createCapsulePanel({getPassport,getLanguage=()=> 'it',now=()=>ne
   }catch{preview=null;}
  }
  function download(name,content,type){
+  if(isFilePreview())return false;
   const url=URL.createObjectURL(new Blob([content],{type}));urls.add(url);
-  const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();
+  const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);
+  let click;
+  a.addEventListener('click',event=>{click=event;},{once:true});
   setTimeout(()=>{URL.revokeObjectURL(url);urls.delete(url);},10000);
+  try{a.click();return click?.defaultPrevented===false;}finally{a.remove();}
  }
  function deviceError(error){
   deviceEnabled=false;deviceSavedSnapshot='';
@@ -57,11 +64,12 @@ export function createCapsulePanel({getPassport,getLanguage=()=> 'it',now=()=>ne
   deviceStatus=error?.code==='CAPSULE_DEVICE_CONFLICT'?'conflict':invalid?'invalid':'error';
  }
  function restoreDevice(record){
-  draft=record.draft;copies=record.copies;deviceRevision=record.revision;deviceSavedAt=record.savedAt;phoneDefaultApplied=true;
+  step=1;draft=record.draft;copies=record.copies;deviceRevision=record.revision;deviceSavedAt=record.savedAt;phoneDefaultApplied=true;
   approved=false;preview=null;invalidateArchive();opened=true;deviceEnabled=true;deviceWorkFound=true;
   deviceSavedSnapshot=snapshot();deviceStatus='resumed';message='';
  }
  function checkDevice(){
+  if(isFilePreview())return;
   const available=getDeviceStore();if(!available||available===device)return;
   deviceUnsubscribe?.();device=available;deviceRevision=null;deviceEnabled=false;deviceSavedSnapshot='';deviceStatus='idle';
   try{
@@ -152,7 +160,7 @@ export function createCapsulePanel({getPassport,getLanguage=()=> 'it',now=()=>ne
   finally{if(version===folderEpoch){folderBusy=false;refreshFolder();}}
  }
  function adoptBackup(parsed){
-  draft=parsed.draft;copies=parsed.copies;phoneDefaultApplied=true;approved=false;preview=null;invalidateArchive();savedRegister=snapshot();persistDevice();message=c().imported;opened=true;
+  step=1;draft=parsed.draft;copies=parsed.copies;phoneDefaultApplied=true;approved=false;preview=null;invalidateArchive();savedRegister=snapshot();persistDevice();message=c().imported;opened=true;
  }
  function bindFolder(root){
   root.querySelector('[data-capsule-folder-connect]')?.addEventListener('click',()=>void connectFolder());
@@ -175,9 +183,10 @@ export function createCapsulePanel({getPassport,getLanguage=()=> 'it',now=()=>ne
  }
  function hasMissingReferences(){const refs=missingReferences();return refs.inventory.length+refs.resources.length>0;}
  function invalidateArchive(){pendingRegister='';registerParts=[];partSnapshot='';downloadedParts.clear();confirmedArchive='';}
- function accept(nextDraft,nextCopies){
+ function accept(nextDraft,nextCopies,request){
   const reviewed=reviewCapsules(nextCopies,getPassport(),nextDraft,locale());
   if(!capsuleRegisterBudget({draft:nextDraft,copies:reviewed}).fits){message=e().budgetFull;return false;}
+  if(request&&!request()){message=e().downloadBlocked;return false;}
   draft=nextDraft;copies=reviewed;invalidateArchive();persistDevice();return true;
  }
  function feedback(root){const el=root.querySelector('#capsule-feedback');if(el)el.textContent=message;}
@@ -195,26 +204,120 @@ export function createCapsulePanel({getPassport,getLanguage=()=> 'it',now=()=>ne
    return '<article class="capsule-copy '+(stale?'capsule-stale':'')+'"><strong>'+h(c().copyId)+' '+h(copy.id)+'</strong><p>'+h(state)+' · '+h(proof)+'</p><small>'+h(e().copyDate)+': '+h(readableDate(copy.createdAt))+(copy.events?.length?' · '+h(e().lastEvent)+': '+h(readableDate(copy.events.at(-1).at)):'')+'</small><p>'+h(stale?c().reviewNeeded:e().copyHints[copy.copyState])+'</p><div class="core-actions">'+(next?button(c().actions[next],'data-capsule-event="'+next+'" data-capsule-id="'+copy.id+'"',stale):'')+(copy.copyState==='delivered'?['success','failure','unknown'].map(event=>button(c().actions[event],'data-capsule-event="'+event+'" data-capsule-id="'+copy.id+'"',stale)).join(''):'')+(copy.copyState!=='replaced'?button(c().actions.replaced,'data-capsule-event="replaced" data-capsule-id="'+copy.id+'"'):'')+'</div></article>';
   }).join('');
  }
- const stepHeading=index=>'<div class="capsule-step-heading"><span aria-hidden="true">'+(index+1)+'</span><div><h5 id="capsule-step-'+(index+1)+'" tabindex="-1">'+h(e().steps[index].title)+'</h5><p>'+h(e().steps[index].help)+'</p></div></div>';
+ let step=1;
+ const stepPanel=(number,body)=>{
+  const info=e().steps[number-1],id='capsule-step-'+number;
+  return `<section class="capsule-step" data-capsule-section="${number}" aria-labelledby="${id}" ${step===number?'':'hidden'}>
+   <div class="capsule-step-heading"><span aria-hidden="true">${number}</span><div>
+    <h5 id="${id}" tabindex="-1">${h(info.title)}</h5><p>${h(info.help)}</p>
+   </div></div>${body}</section>`;
+ };
  function render(){
   checkDevice();update();const p=getPassport();if(!p)return '';
+  const previewRestricted=isFilePreview();
   const fields=fieldKeys.map(key=>{
    const help=e().fieldHelp[key],base='capsule-help-'+key;
-   return '<div class="capsule-field"><label class="capsule-include-label"><input id="capsule-include-'+key+'" type="checkbox" data-capsule-include="'+key+'" aria-describedby="'+base+' '+base+'-example" '+(draft.selected.includes(key)?'checked':'')+'> <span>'+h(c().labels[key])+' <small>'+h(e().optional)+'</small></span></label><div class="capsule-field-entry"><p id="'+base+'">'+h(help.write)+' '+h(help.why)+'</p><input id="capsule-value-'+key+'" data-capsule-value="'+key+'" type="text" maxlength="'+({name:60,contact:100,instruction:160}[key])+'" value="'+h(draft.values[key])+'" aria-label="'+h(c().labels[key])+'" aria-describedby="'+base+' '+base+'-example" autocomplete="off" spellcheck="false"><p id="'+base+'-example" class="capsule-example">'+h(e().exampleLabel)+': '+h(help.example)+'</p></div></div>';
+   return `<div class="capsule-field">
+    <label for="capsule-value-${key}" id="${base}-title">${h(c().labels[key])} <small>· ${h(e().optional)}</small></label>
+    <p id="${base}">${h(help.write)}</p>
+    <input id="capsule-value-${key}" data-capsule-value="${key}" type="text"
+     maxlength="${({name:60,contact:100,instruction:160})[key]}" value="${h(draft.values[key])}"
+     aria-labelledby="${base}-title" aria-describedby="${base} ${base}-example" autocomplete="off" spellcheck="false">
+    <p id="${base}-example" class="capsule-example">${h(e().exampleLabel)} · ${h(help.example)}</p>
+    <label class="capsule-include-label">
+     <input id="capsule-include-${key}" type="checkbox" data-capsule-include="${key}"
+      aria-labelledby="${base}-include ${base}-title" aria-describedby="${base}-status"
+      ${draft.selected.includes(key)?'checked':''}>
+     <span id="${base}-include">${h(e().include)}</span>
+     <small id="${base}-status"></small>
+    </label>
+   </div>`;
   }).join('');
   const advanced='<details class="capsule-advanced" id="capsule-advanced" '+(advancedOpen?'open':'')+'><summary>'+h(e().advancedTitle)+'</summary><p>'+h(e().advancedHelp)+'</p><fieldset><legend>'+h(c().inventoryTitle)+'</legend><p id="capsule-inventory-help">'+h(e().inventoryHelp)+'</p>'+p.inventory.map(row=>'<label class="capsule-target"><input type="checkbox" data-capsule-target="'+row.id+'" aria-describedby="capsule-inventory-help" '+(draft.inventoryIds.includes(row.id)?'checked':'')+'> '+h(labelInventory(p,row.id))+'</label>').join('')+'</fieldset><label for="capsule-resource">'+h(e().selection)+'</label><p id="capsule-resource-help">'+h(e().resourceHelp)+'</p><select id="capsule-resource" aria-describedby="capsule-resource-help"><option value="">'+h(e().none)+'</option>'+(p.continuity?.resources||[]).map((row,index)=>'<option value="'+row.id+'" '+(draft.excludedResourceIds.includes(row.id)?'selected':'')+'>'+h(e().kind[row.kind])+' '+(index+1)+(row.inventoryId?' · '+h(labelInventory(p,row.inventoryId)):'')+'</option>').join('')+'</select><p class="core-small">'+h(e().model)+'</p><div id="capsule-analysis"></div></details>';
-  return '<section class="core-card capsule-panel" aria-labelledby="capsule-title"><p class="core-eyebrow">AETERNA · '+h(c().title)+'</p><h4 id="capsule-title">'+h(c().title)+'</h4><p>'+h(c().intro)+'</p><p class="core-note">'+h(c().warning)+'</p><details id="capsule-device-tools" class="work-tools"><summary>'+h(w().device)+'</summary><section id="capsule-device-box" class="capsule-device-box" aria-label="'+h(e().deviceTitle)+'">'+deviceControls()+'</section></details><details id="capsule-file-tools" class="work-tools"><summary>'+h(w().capsuleTools)+'</summary><section id="capsule-folder-box" class="capsule-device-box" aria-label="'+h(e().folderTitle)+'">'+folderControls()+'</section></details>'+button(opened?e().close:e().open,'data-capsule-toggle aria-expanded="'+opened+'" aria-controls="capsule-builder"')+(opened?'<div class="capsule-builder" id="capsule-builder"><p class="capsule-session">'+h(e().session)+'</p><ol class="capsule-roadmap">'+e().steps.map((step,index)=>'<li>'+h((index+1)+'. '+step.title)+'</li>').join('')+'</ol><section class="capsule-step">'+stepHeading(0)+'<label for="capsule-scenario">'+h(e().scenarioTitle)+'</label><p id="capsule-scenario-help">'+h(e().scenarioHelp)+' '+h(e().scenarioExample)+'</p><select id="capsule-scenario" aria-describedby="capsule-scenario-help">'+Object.entries(c().scenarios).map(([id,label])=>'<option value="'+id+'" '+(draft.scenario===id?'selected':'')+'>'+h(label)+'</option>').join('')+'</select><p class="capsule-selection-help">'+h(c().selectFields)+'</p>'+fields+'<div id="capsule-repair">'+repairControl()+'</div>'+advanced+'<div class="core-actions">'+button(e().nextPreview,'data-capsule-jump="2"')+'</div></section><section class="capsule-step">'+stepHeading(1)+'<h6>'+h(c().previewTitle)+'</h6><pre id="capsule-preview" class="capsule-preview"></pre><div class="capsule-meter"><label for="capsule-space">'+h(e().spaceUsed)+'</label><progress id="capsule-space" max="'+MAX_QR_BYTES+'" value="0" aria-describedby="capsule-byte-count"></progress><p id="capsule-byte-count" aria-live="polite"></p></div><details class="capsule-technical" id="capsule-technical"><summary>'+h(e().technicalTitle)+'</summary><p>'+h(e().technicalHelp)+'</p><p id="capsule-byte-detail" class="core-small"></p></details><label class="capsule-approval"><input id="capsule-approve" type="checkbox" '+(approved?'checked':'')+'> '+h(e().approval)+'</label><div class="core-actions">'+button(e().backWrite,'data-capsule-jump="1"')+button(e().nextSave,'data-capsule-jump="3"')+'</div></section><section class="capsule-step">'+stepHeading(2)+'<p>'+h(e().downloadHelp)+'</p><div class="core-actions">'+button(w().save,'data-work-save-capsule')+button(c().actions.generate,'data-capsule-generate',!approved||!preview)+'</div><details id="capsule-advanced-save" class="work-tools"><summary>'+h(w().capsuleTools)+'</summary><p>'+h(e().saveHelp)+'</p><p id="capsule-register-budget" class="core-note">'+h(budgetText())+'</p><div class="core-actions">'+button(c().actions.export,'data-capsule-register-export')+(pendingRegister?button(e().confirmSaved,'data-capsule-register-confirm'):'')+button(c().actions.import,'data-capsule-backup-open')+button(e().folderOther,'data-capsule-backup-other')+'<input id="capsule-register-import" type="file" accept="application/json,.json" aria-label="'+h(e().folderOther)+'" class="capsule-file"></div><p class="core-note">'+h(e().register)+'</p><div id="capsule-register-parts">'+partsControls()+'</div><p>'+h(e().rotateHelp)+'</p>'+button(e().rotateAction,'data-capsule-register-rotate',!canRotate())+'<p id="capsule-feedback" role="status" aria-live="polite">'+h(message)+'</p></details><div class="core-actions">'+button(e().nextTest,'data-capsule-jump="4"')+'</div></section><section class="capsule-step">'+stepHeading(3)+'<h6>'+h(c().registerTitle)+'</h6><p>'+h(c().registerHelp)+'</p><p>'+h(e().check)+'</p><div id="capsule-copies">'+copyList()+'</div></section></div>':'')+'</section>';
+  const privateTools=previewRestricted?'':`<details id="capsule-device-tools" class="work-tools">
+   <summary>${h(w().device)}</summary>
+   <section id="capsule-device-box" class="capsule-device-box" aria-label="${h(e().deviceTitle)}">${deviceControls()}</section></details>
+   <details id="capsule-file-tools" class="work-tools"><summary>${h(w().capsuleTools)}</summary>
+   <section id="capsule-folder-box" class="capsule-device-box" aria-label="${h(e().folderTitle)}">${folderControls()}</section></details>`;
+  const backup=previewRestricted?'':'<details id="capsule-advanced-save" class="work-tools"><summary>'+h(w().capsuleTools)+'</summary><p>'+h(e().saveHelp)+'</p><p id="capsule-register-budget" class="core-note">'+h(budgetText())+'</p><div class="core-actions">'+button(c().actions.export,'data-capsule-register-export')+(pendingRegister?button(e().confirmSaved,'data-capsule-register-confirm'):'')+button(c().actions.import,'data-capsule-backup-open')+button(e().folderOther,'data-capsule-backup-other')+'<input id="capsule-register-import" type="file" accept="application/json,.json" aria-label="'+h(e().folderOther)+'" class="capsule-file"></div><p class="core-note">'+h(e().register)+'</p><div id="capsule-register-parts">'+partsControls()+'</div><p>'+h(e().rotateHelp)+'</p>'+button(e().rotateAction,'data-capsule-register-rotate',!canRotate())+'</details>';
+  const jump=(n,label,main=false)=>button(label,`data-capsule-jump="${n}" aria-controls="capsule-step-${n}"${main?' data-primary':''}`);
+  const edit=`<label for="capsule-scenario">${h(e().scenarioTitle)}</label>
+   <p id="capsule-scenario-help">${h(e().scenarioHelp)} ${h(e().scenarioExample)}</p>
+   <select id="capsule-scenario" aria-describedby="capsule-scenario-help">
+    ${Object.entries(c().scenarios).map(([id,label])=>`<option value="${id}" ${draft.scenario===id?'selected':''}>${h(label)}</option>`).join('')}
+   </select>
+   <p class="capsule-selection-help">${h(c().selectFields)}</p>
+   ${fields}<div id="capsule-repair">${repairControl()}</div>${advanced}
+   <p id="capsule-selection-status" role="status"></p>
+   <div class="core-actions">${jump(2,e().nextPreview,true)}</div>`;
+  const review=`<h6>${h(c().previewTitle)}</h6>
+   <pre id="capsule-preview" class="capsule-preview"></pre>
+   <div class="capsule-meter"><label for="capsule-space">${h(e().spaceUsed)}</label>
+    <progress id="capsule-space" max="${MAX_QR_BYTES}" value="0" aria-describedby="capsule-byte-count"></progress>
+    <p id="capsule-byte-count" aria-live="polite"></p></div>
+   <details class="capsule-technical" id="capsule-technical"><summary>${h(e().technicalTitle)}</summary>
+    <p>${h(e().technicalHelp)}</p><p id="capsule-byte-detail" class="core-small"></p></details>
+   <label class="capsule-approval"><input id="capsule-approve" type="checkbox" ${approved?'checked':''}>${h(e().approval)}</label>
+   <p id="capsule-review-status" role="status"></p>
+   <div class="core-actions">${jump(1,e().backWrite)}${jump(3,e().nextSave,true)}</div>`;
+  const files=`<div class="capsule-files">
+   <div><h6>${h(e().publicFile)}</h6>
+    <p>${h(e().downloadHelp)}</p>
+    ${previewRestricted?'':button(c().actions.generate,'data-capsule-generate data-primary',!approved||!preview)}
+   </div>
+   <div><h6>${h(e().privateFile)}</h6>
+    <p>${h(e().privateHelp)}</p>
+    ${previewRestricted?'':button(w().save,'data-work-save-capsule')}
+   </div></div>
+   ${previewRestricted?`<p class="capsule-session">${h(e().previewOnly)}</p>`:backup}
+   <div class="core-actions">${jump(1,e().backWrite)}${jump(4,e().nextTest)}</div>`;
+  const test=`<h6>${h(c().registerTitle)}</h6>
+   <p>${h(c().registerHelp)}</p><p>${h(e().check)}</p>
+   <div id="capsule-copies">${copyList()}</div>
+   <div class="core-actions">${jump(1,e().backWrite)}</div>`;
+  return `<section class="core-card capsule-panel" aria-labelledby="capsule-title">
+   <p class="core-eyebrow">AETERNA · ${h(c().title)}</p><h4 id="capsule-title">${h(c().title)}</h4>
+   <p>${h(c().intro)}</p><p class="core-note">${h(c().warning)}</p>${privateTools}
+   ${button(opened?e().close:e().open,'data-capsule-toggle aria-expanded="'+opened+'" aria-controls="capsule-builder"')}
+   ${opened?`<div class="capsule-builder" id="capsule-builder">
+    <p class="capsule-session">${h(previewRestricted?e().previewOnly:e().session)}</p>
+    <ol class="capsule-roadmap">${e().steps.map((item,i)=>`<li>${button((i+1)+'. '+item.title,'data-capsule-move="'+(i+1)+'"')}</li>`).join('')}</ol>
+    ${stepPanel(1,edit)}${stepPanel(2,review)}${stepPanel(3,files)}${stepPanel(4,test)}
+    <p id="capsule-feedback" role="status" aria-live="polite">${h(message)}</p>
+   </div>`:''}</section>`;
+ }
+ function syncStep(root){
+  const valid=Boolean(preview),canSave=approved&&valid;
+  const enabled=[false,true,valid,canSave,Boolean(copies.length)||canSave];
+  if(!enabled[step])step=valid?2:1;
+  for(const panel of root.querySelectorAll('[data-capsule-section]')) panel.hidden=Number(panel.dataset.capsuleSection)!==step;
+  for(const el of root.querySelectorAll('[data-capsule-move],[data-capsule-jump]')){
+   const n=Number(el.dataset.capsuleMove||el.dataset.capsuleJump);
+   el.disabled=!enabled[n];
+   if(n===step)el.setAttribute('aria-current','step');else el.removeAttribute('aria-current');
+  }
  }
  function updatePreview(root){
   update();const area=root.querySelector('#capsule-preview'),count=root.querySelector('#capsule-byte-count');
   let error='';if(!preview){try{buildCapsule(draft,getPassport(),{id:'000000000000',createdAt:now(),locale:locale()});}catch(err){error=err.message;}}
-  const previewError=hasMissingReferences()?e().repairHelp:error==='CAPSULE_TOO_LARGE'?c().tooLarge:error==='CAPSULE_EMPTY'?c().empty:e().error;
+  const hasText=fieldKeys.some(key=>draft.values[key].trim());
+  const empty=hasText?e().needsTick:c().empty;
+  for(const key of fieldKeys){
+   const marked=draft.selected.includes(key),filled=draft.values[key].trim();
+   const hint=root.querySelector('#capsule-help-'+key+'-status');
+   if(hint)hint.textContent=marked?(filled?e().shownField:e().needsText):e().hiddenField;
+  }
+  const previewError=hasMissingReferences()?e().repairHelp:error==='CAPSULE_TOO_LARGE'?c().tooLarge:error==='CAPSULE_EMPTY'?empty:e().error;
+  const status=root.querySelector('#capsule-selection-status'),review=root.querySelector('#capsule-review-status');
+  if(status)status.textContent=preview?'':previewError;
+  if(review)review.textContent=approved?'':e().reviewFirst;
+  syncStep(root);
   if(area)area.textContent=preview?.text||previewError;
   const bytes=preview?new TextEncoder().encode(preview.text).length:0,percent=Math.ceil(bytes/MAX_QR_BYTES*100);
   if(count)count.textContent=preview?e().spaceUsed+': '+percent+'%. '+(percent>=85?e().spaceNear:e().spaceRoom):previewError;
   const meter=root.querySelector('#capsule-space');if(meter)meter.value=bytes;
   const detail=root.querySelector('#capsule-byte-detail');if(detail)detail.textContent=preview?bytes+' / '+MAX_QR_BYTES+' '+c().bytesLabel:'';
-  const check=root.querySelector('#capsule-approve');if(check)check.checked=approved;
+  const check=root.querySelector('#capsule-approve');if(check){check.checked=approved;check.disabled=!preview;}
   const generate=root.querySelector('[data-capsule-generate]');if(generate)generate.disabled=!approved||!preview;
   const analysis=root.querySelector('#capsule-analysis');
   if(analysis&&!draft.excludedResourceIds.length){analysis.textContent=e().selection+' — '+e().none;}else if(analysis){try{const a=compileContinuity(getPassport(),{targetInventoryIds:draft.inventoryIds,excludedResourceIds:draft.excludedResourceIds});analysis.innerHTML=a.results.map(row=>`<p>${h(labelInventory(getPassport(),row.inventoryId))}: <strong>${h(({declared_route:e().route,unknown:e().unknown,blocked:e().blocked})[row.status])}</strong></p>`).join('');}catch{analysis.textContent=e().error;}}
@@ -237,7 +340,7 @@ export function createCapsulePanel({getPassport,getLanguage=()=> 'it',now=()=>ne
  function bindParts(root){root.querySelectorAll('[data-capsule-register-part]').forEach(el=>el.onclick=()=>{
   if(partSnapshot!==snapshot()){message=e().exportAgain;rerender();return;}
   const index=Number(el.dataset.capsuleRegisterPart);if(!Number.isInteger(index)||!registerParts[index])return;
-  download('AETERNA-registro-capsule-parte-'+String(index+1).padStart(2,'0')+'-di-'+registerParts.length+'.json',registerParts[index],'application/json;charset=utf-8');
+  if(!download('AETERNA-registro-capsule-parte-'+String(index+1).padStart(2,'0')+'-di-'+registerParts.length+'.json',registerParts[index],'application/json;charset=utf-8')){message=e().downloadBlocked;feedback(root);return;}
   downloadedParts.add(index);pendingRegister=downloadedParts.size===registerParts.length?partSnapshot:'';message=e().partsHelp;rerender();
  });}
  function changeDraft(next,root,restore){
@@ -249,35 +352,52 @@ export function createCapsulePanel({getPassport,getLanguage=()=> 'it',now=()=>ne
   root.querySelector('[data-capsule-toggle]')?.addEventListener('click',()=>{opened=!opened;rerender();});
   if(!opened)return;
   root.querySelector('#capsule-advanced')?.addEventListener('toggle',event=>{advancedOpen=event.target.open;});
-  root.querySelectorAll('[data-capsule-jump]').forEach(el=>el.onclick=()=>{const target=root.querySelector('#capsule-step-'+el.dataset.capsuleJump);target?.focus?.({preventScroll:true});target?.scrollIntoView?.({block:'start',behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});});
+  root.querySelectorAll('[data-capsule-jump],[data-capsule-move]').forEach(el=>el.onclick=()=>{
+   step=Number(el.dataset.capsuleMove||el.dataset.capsuleJump);syncStep(root);
+   const target=root.querySelector('#capsule-step-'+step);
+   target?.focus({preventScroll:true});target?.scrollIntoView({block:'start'});
+  });
   root.querySelector('#capsule-scenario')?.addEventListener('change',ev=>{const next={...draft,scenario:ev.target.value,excludedResourceIds:ev.target.value==='phone'&&getPassport()?.continuity?.primaryPhoneId?[getPassport().continuity.primaryPhoneId]:[]};if(accept(next,copies)){phoneDefaultApplied=true;approved=false;message='';}rerender();});
   root.querySelectorAll('[data-capsule-include]').forEach(el=>el.onchange=()=>{const key=el.dataset.capsuleInclude;const next={...draft,selected:el.checked?[...new Set([...draft.selected,key])]:draft.selected.filter(v=>v!==key)};changeDraft(next,root,()=>{el.checked=draft.selected.includes(key);});});
   root.querySelectorAll('[data-capsule-value]').forEach(el=>el.oninput=()=>{const key=el.dataset.capsuleValue,next={...draft,values:{...draft.values,[key]:el.value}};changeDraft(next,root,()=>{el.value=draft.values[key];});});
   root.querySelectorAll('[data-capsule-target]').forEach(el=>el.onchange=()=>{const id=el.dataset.capsuleTarget;if(el.checked&&draft.inventoryIds.length>=3){el.checked=false;return;}const next={...draft,inventoryIds:el.checked?[...new Set([...draft.inventoryIds,id])]:draft.inventoryIds.filter(v=>v!==id)};changeDraft(next,root,()=>{el.checked=draft.inventoryIds.includes(id);});});
   root.querySelector('#capsule-resource')?.addEventListener('change',ev=>{const next={...draft,excludedResourceIds:ev.target.value?[ev.target.value]:[]};const previous=draft;changeDraft(next,root,()=>{ev.target.value=draft.excludedResourceIds[0]||'';});if(draft!==previous)phoneDefaultApplied=true;});
-  root.querySelector('#capsule-approve')?.addEventListener('change',ev=>{approved=ev.target.checked;const b=root.querySelector('[data-capsule-generate]');if(b)b.disabled=!approved||!preview;});
+  root.querySelector('#capsule-approve')?.addEventListener('change',ev=>{
+   approved=Boolean(preview&&ev.target.checked);updatePreview(root);
+  });
   root.querySelector('[data-capsule-generate]')?.addEventListener('click',()=>{
    update();if(!approved||!preview)return;
-   try{if(!copies.some(row=>row.id===preview.id)){if(copies.length>=20){message=e().budgetFull;rerender();return;}if(!accept(draft,[...copies,preview])){rerender();return;}}download(`AETERNA-Capsula-${preview.id}.html`,capsuleHtml(preview),'text/html;charset=utf-8');message=e().generated;rerender();}catch{message=e().error;rerender();}
+   try{
+    const request=()=>download(`AETERNA-Capsula-${preview.id}.html`,capsuleHtml(preview),'text/html;charset=utf-8');
+    if(copies.some(row=>row.id===preview.id)){
+     message=request()?e().generated:e().downloadBlocked;
+    }else if(copies.length>=20){message=e().budgetFull;}
+    else if(accept(draft,[...copies,preview],request)){message=e().generated;}
+   }catch{message=e().error;}
+   updatePreview(root);
   });
   root.querySelector('[data-capsule-register-export]')?.addEventListener('click',exportRegister);
   root.querySelector('[data-capsule-register-confirm]')?.addEventListener('click',()=>{if(!pendingRegister||pendingRegister!==snapshot())return;savedRegister=pendingRegister;confirmedArchive=pendingRegister;pendingRegister='';message=e().archiveSaved;rerender();});
   root.querySelector('[data-capsule-register-rotate]')?.addEventListener('click',()=>{if(!canRotate()||!window.confirm(e().rotateConfirm))return;copies=[];approved=false;preview=null;invalidateArchive();persistDevice();message=e().rotated;rerender();});
   root.querySelector('#capsule-register-import')?.addEventListener('change',async ev=>{
    const file=ev.target.files?.[0],version=++epoch;ev.target.value='';if(!file)return;
-   try{if(file.size>MAX_BACKUP_BYTES)throw Error('Size');const parsed=importCapsuleBackup(await file.text());if(version!==epoch||!getPassport())return;if(!window.confirm(e().importConfirm+' '+e().register))return;draft=parsed.draft;copies=parsed.copies;phoneDefaultApplied=true;approved=false;preview=null;invalidateArchive();savedRegister=snapshot();persistDevice();message=capsuleRegisterBudget({draft,copies}).fits?c().imported:e().importParts;rerender();}catch{if(version!==epoch)return;message=e().error;rerender();}
+   try{if(file.size>MAX_BACKUP_BYTES)throw Error('Size');const parsed=importCapsuleBackup(await file.text());if(version!==epoch||!getPassport())return;if(!window.confirm(e().importConfirm+' '+e().register))return;step=1;draft=parsed.draft;copies=parsed.copies;phoneDefaultApplied=true;approved=false;preview=null;invalidateArchive();savedRegister=snapshot();persistDevice();message=capsuleRegisterBudget({draft,copies}).fits?c().imported:e().importParts;rerender();}catch{if(version!==epoch)return;message=e().error;rerender();}
   });
   bindRepair(root);bindParts(root);bindCopyEvents(root);updatePreview(root);
  }
- function exportRegister(){opened=true;if(getFolder()){void saveFolder();return;}try{
+ function exportRegister(){opened=true;if(isFilePreview()){message=e().previewOnly;rerender();return;}if(getFolder()){void saveFolder();return;}try{
   update();registerParts=exportCapsuleRegisterParts({draft,copies});partSnapshot=snapshot();downloadedParts.clear();pendingRegister='';
-  if(registerParts.length===1){download('AETERNA-registro-capsule.json',registerParts[0],'application/json;charset=utf-8');downloadedParts.add(0);pendingRegister=partSnapshot;message=e().saveDownloaded;}
+  if(registerParts.length===1){
+   if(download('AETERNA-registro-capsule.json',registerParts[0],'application/json;charset=utf-8')){
+    downloadedParts.add(0);pendingRegister=partSnapshot;message=e().saveDownloaded;
+   }else message=e().downloadBlocked;
+  }
   else message=e().partsHelp;
   rerender();
  }catch{message=e().error;rerender();}}
  function captureWork(){
   checkDevice();update();const key=snapshot();let archived=copies;
-  if(approved&&preview&&!copies.some(row=>row.id===preview.id)&&copies.length<20){
+  if(!isFilePreview()&&approved&&preview&&!copies.some(row=>row.id===preview.id)&&copies.length<20){
    const next=[...copies,preview];if(capsuleRegisterBudget({draft,copies:next}).fits)archived=next;
   }
   return {key,...JSON.parse(JSON.stringify({draft,copies:archived}))};
@@ -287,6 +407,6 @@ export function createCapsulePanel({getPassport,getLanguage=()=> 'it',now=()=>ne
   copies=capture.copies;invalidateArchive();savedRegister=snapshot();confirmedArchive=savedRegister;persistDevice();return true;
  }
  function restoreWork(value){epoch++;folderEpoch++;folderBusy=false;adoptBackup(value);}
- function reset(){folderEpoch++;folder=null;folderBusy=false;folderRows=[];folderMessage='';deviceEpoch++;deviceUnsubscribe?.();deviceUnsubscribe=null;device=null;deviceRevision=null;deviceEnabled=false;deviceSavedSnapshot='';deviceSavedAt=null;deviceStatus='idle';deviceWorkFound=false;deviceBusy=0;deviceQueue=Promise.resolve();lastRoot=null;epoch++;draft=blankCapsuleDraft();copies=[];opened=false;approved=false;preview=null;message='';phoneDefaultApplied=false;invalidateArchive();advancedOpen=false;savedRegister=snapshot();for(const url of urls)URL.revokeObjectURL(url);urls.clear();}
+ function reset(){step=1;folderEpoch++;folder=null;folderBusy=false;folderRows=[];folderMessage='';deviceEpoch++;deviceUnsubscribe?.();deviceUnsubscribe=null;device=null;deviceRevision=null;deviceEnabled=false;deviceSavedSnapshot='';deviceSavedAt=null;deviceStatus='idle';deviceWorkFound=false;deviceBusy=0;deviceQueue=Promise.resolve();lastRoot=null;epoch++;draft=blankCapsuleDraft();copies=[];opened=false;approved=false;preview=null;message='';phoneDefaultApplied=false;invalidateArchive();advancedOpen=false;savedRegister=snapshot();for(const url of urls)URL.revokeObjectURL(url);urls.clear();}
  return {render,bind,reset,exportRegister,captureWork,acceptWorkSave,restoreWork,hasUnsavedChanges:()=>snapshot()!==savedRegister&&snapshot()!==deviceSavedSnapshot};
 }

@@ -1,0 +1,85 @@
+// Short labels specific to the Today and Passport views. The names of steps
+// and their explanations still come from the Protocol and the signed-in UI.
+const words = {
+  it: {
+    nav:['Oggi','Passaporto','Prove','Persone','Scanner'],
+    areas:['Io e i miei accessi','Ciò che conta','Persone e ruoli','App, IA e poteri','Memoria e istruzioni'],
+    explain:['Come entrare e recuperare un account.','Dove trovare i documenti e le copie.','Chi può aiutarti e con quali limiti.','Quali permessi hai concesso e fino a quando.','Cosa vuoi conservare e per chi.'],
+    state:{empty:'Da iniziare',declared:'In corso',tested:'Provato',review:'Da riesaminare'},
+    steps:'Passi provati', on:'Prova del', expired:'Prova scaduta del', open:'Apri', more:'Altro',
+    scope:'Gli stati si basano sulle tue dichiarazioni. Ogni prova va ripetuta dopo 90 giorni.',
+    short:'Il riepilogo riporta le prove che hai dichiarato.', summary:'Il tuo Passaporto',
+    start:'Inizia da qui', resume:'Continua da dove eri', history:'Apri il diario', check:'Controlla un messaggio',
+    recovery:'Se il telefono non fosse disponibile?', recover:'Prova il recupero',
+    reason:'Controlla se puoi rientrare nella tua email anche senza il telefono che usi oggi.',
+    optional:'Facoltativa', prompt:'Quale ricordo vorresti lasciare a chi ami?', think:'Scegli un ricordo', skip:'Salta',
+    tools:'Strumenti e preferenze', capsule:'Capsula', saved:'Salvato nel profilo', restored:'Ripreso dal profilo',
+    local:'Solo in questa pagina', changed:'Modifiche locali', file:'Copia locale aperta', issue:'Salvataggio non confermato',
+    saving:'Salvataggio in corso', unavailable:'Profilo non disponibile', loading:'Apro il profilo…', settings:'Opzioni di salvataggio'
+  },
+  en: {
+    nav:['Today','Passport','Tests','People','Scanner'],
+    areas:['Me and my access','What matters','People and roles','Apps, AI and permissions','Memories and instructions'],
+    explain:['How to sign in and recover an account.','Where to find your documents and copies.','Who can help you and within which limits.','Which permissions you granted and for how long.','What you want to keep and for whom.'],
+    state:{empty:'Not started',declared:'In progress',tested:'Tested',review:'Review due'},
+    steps:'Steps tested', on:'Tested on', expired:'Expired test from', open:'Open', more:'More',
+    scope:'Statuses reflect what you report. Repeat each test after 90 days.',
+    short:'This summary shows the tests you reported.', summary:'Your Passport',
+    start:'Start here', resume:'Continue where you left off', history:'Open activity log', check:'Check a message',
+    recovery:'What if your phone were unavailable?', recover:'Test recovery',
+    reason:'Check whether you can get back into your email without the phone you use today.',
+    optional:'Optional', prompt:'What memory would you like to leave your loved ones?', think:'Choose a memory', skip:'Skip',
+    tools:'Tools and preferences', capsule:'Capsule', saved:'Saved to profile', restored:'Resumed from profile',
+    local:'This page only', changed:'Local changes', file:'Local copy opened', issue:'Save not confirmed',
+    saving:'Saving changes', unavailable:'Profile unavailable', loading:'Opening profile…', settings:'Saving options'
+  },
+  fr: {
+    nav:['Aujourd’hui','Passeport','Tests','Proches','Scanner'],
+    areas:['Mes accès et moi','Ce qui compte','Personnes et rôles','Applis, IA et permissions','Souvenirs et consignes'],
+    explain:['Comment se connecter et récupérer un compte.','Où trouver vos documents et vos copies.','Qui peut vous aider et dans quelles limites.','Les autorisations données et leur durée.','Ce que vous souhaitez conserver et pour qui.'],
+    state:{empty:'À commencer',declared:'En cours',tested:'Testé',review:'À revoir'},
+    steps:'Étapes testées', on:'Test du', expired:'Test expiré du', open:'Ouvrir', more:'Plus',
+    scope:'Les états reflètent vos déclarations. Répétez chaque test après 90 jours.',
+    short:'Ce résumé présente les tests que vous avez déclarés.', summary:'Votre Passeport',
+    start:'Commencer ici', resume:'Reprendre là où vous en étiez', history:'Ouvrir le journal', check:'Vérifier un message',
+    recovery:'Et si votre téléphone était indisponible ?', recover:'Tester la récupération',
+    reason:'Vérifiez si vous pouvez retrouver votre messagerie sans votre téléphone actuel.',
+    optional:'Facultatif', prompt:'Quel souvenir aimeriez-vous laisser à vos proches ?', think:'Choisir un souvenir', skip:'Passer',
+    tools:'Outils et préférences', capsule:'Capsule', saved:'Enregistré dans le profil', restored:'Repris depuis le profil',
+    local:'Sur cette page uniquement', changed:'Modifications locales', file:'Copie locale ouverte', issue:'Enregistrement non confirmé',
+    saving:'Enregistrement en cours', unavailable:'Profil indisponible', loading:'Ouverture du profil…', settings:'Options de sauvegarde'
+  },
+  es: {
+    nav:['Hoy','Pasaporte','Pruebas','Personas','Escáner'],
+    areas:['Mis accesos y yo','Lo que importa','Personas y funciones','Apps, IA y permisos','Recuerdos e instrucciones'],
+    explain:['Cómo entrar y recuperar una cuenta.','Dónde encontrar tus documentos y copias.','Quién puede ayudarte y con qué límites.','Qué permisos has concedido y por cuánto tiempo.','Qué quieres conservar y para quién.'],
+    state:{empty:'Sin empezar',declared:'En curso',tested:'Probado',review:'Por revisar'},
+    steps:'Pasos probados', on:'Prueba del', expired:'Prueba caducada del', open:'Abrir', more:'Más',
+    scope:'Los estados reflejan tus declaraciones. Repite cada prueba a los 90 días.',
+    short:'El resumen recoge las pruebas que has declarado.', summary:'Tu Pasaporte',
+    start:'Empieza aquí', resume:'Continúa donde lo dejaste', history:'Abrir el diario', check:'Comprobar un mensaje',
+    recovery:'¿Y si no tuvieras tu teléfono?', recover:'Probar la recuperación',
+    reason:'Comprueba si puedes volver a entrar en tu correo sin el teléfono que usas hoy.',
+    optional:'Opcional', prompt:'¿Qué recuerdo te gustaría dejar a tus seres queridos?', think:'Elegir un recuerdo', skip:'Omitir',
+    tools:'Herramientas y preferencias', capsule:'Cápsula', saved:'Guardado en el perfil', restored:'Retomado del perfil',
+    local:'Solo en esta página', changed:'Cambios locales', file:'Copia local abierta', issue:'Guardado sin confirmar',
+    saving:'Guardando cambios', unavailable:'Perfil no disponible', loading:'Abriendo el perfil…', settings:'Opciones de guardado'
+  },
+  pt: {
+    nav:['Hoje','Passaporte','Testes','Pessoas','Scanner'],
+    areas:['Eu e os meus acessos','O que importa','Pessoas e funções','Apps, IA e permissões','Memórias e instruções'],
+    explain:['Como entrar e recuperar uma conta.','Onde encontrar documentos e cópias.','Quem te pode ajudar e com que limites.','Que permissões concedeste e por quanto tempo.','O que queres guardar e para quem.'],
+    state:{empty:'Por iniciar',declared:'Em curso',tested:'Testado',review:'A rever'},
+    steps:'Passos testados', on:'Teste de', expired:'Teste expirado de', open:'Abrir', more:'Mais',
+    scope:'Os estados refletem as tuas declarações. Repete cada teste após 90 dias.',
+    short:'O resumo mostra os testes que declaraste.', summary:'O teu Passaporte',
+    start:'Começa aqui', resume:'Continua onde paraste', history:'Abrir o diário', check:'Verificar uma mensagem',
+    recovery:'E se o teu telemóvel não estivesse disponível?', recover:'Testar a recuperação',
+    reason:'Verifica se consegues voltar a entrar no teu email sem o telemóvel que usas hoje.',
+    optional:'Opcional', prompt:'Que memória gostarias de deixar a quem amas?', think:'Escolher uma memória', skip:'Saltar',
+    tools:'Ferramentas e preferências', capsule:'Cápsula', saved:'Guardado no perfil', restored:'Retomado do perfil',
+    local:'Só nesta página', changed:'Alterações locais', file:'Cópia local aberta', issue:'Gravação não confirmada',
+    saving:'A guardar alterações', unavailable:'Perfil indisponível', loading:'A abrir o perfil…', settings:'Opções de gravação'
+  }
+};
+export const overviewCopy = lang => words[lang] || words.it;

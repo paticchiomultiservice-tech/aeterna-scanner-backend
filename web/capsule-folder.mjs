@@ -66,7 +66,7 @@ function indexedRegistry(indexedDB){
 }
 
 export function createCapsuleFolder({browser=globalThis,scope,now=()=>new Date().toISOString(),registry=null}={}){
- if(scope!=='demo'&&!(typeof scope==='string'&&/^[a-f0-9]{64}$/.test(scope)))return null;
+ if(!(typeof scope==='string'&&/^[a-f0-9]{64}$/.test(scope)))return null;
  try{
   if(browser.isSecureContext===false||!['http:','https:'].includes(browser.location?.protocol))return null;
   if(browser.location.protocol==='http:'&&!['localhost','127.0.0.1','[::1]','::1'].includes(browser.location.hostname))return null;

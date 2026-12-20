@@ -1,0 +1,13 @@
+#journey-root .rec-tool{margin:22px 0;padding:clamp(16px,3vw,30px);color:#edeff2;border:1px solid #38424d;border-radius:20px;background:#171e27;scroll-margin:18px;overflow-wrap:anywhere;min-width:0}
+#journey-root .rec-tool h3{color:#f7f4eb;font:400 clamp(1.8rem,4vw,2.4rem)/1.12 Georgia,serif;margin:10px 0}
+#journey-root .rec-tool small{font-weight:700;color:#e2b54a;letter-spacing:.08em;text-transform:uppercase}
+#journey-root .rec-tool p{color:#c6cfd9;margin:.55em 0;max-width:68ch;line-height:1.55}
+.rec-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:16px;margin-block:22px}
+.rec-filter{margin-bottom:20px}
+#journey-root .rec-tool label{display:grid;gap:8px;min-width:0;font:600 1rem/1.5 system-ui;color:#edeff2}
+#journey-root .rec-tool select,#journey-root .rec-tool button{min-width:0;max-width:100%;border-radius:11px;padding:11px 12px;min-height:48px;color:#f4f3ef;background:#10151c;border:1px solid #586674;font:inherit;cursor:pointer}
+#journey-root .rec-tool button.strong{color:#201600;background:#e2b54a;font-weight:700;border-color:#e2b54a}
+#journey-root .rec-tool :focus-visible{outline:3px solid #91dbff;outline-offset:3px}
+.rec-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.rec-tool article{border-inline-start:3px solid #6fcdb4;background:#10161e;padding:15px;margin-top:12px;border-radius:0 12px 12px 0}
+.rec-tool article:is([data-route=blocked],[data-map-state=plan],[data-map-state=urgent]){border-color:#e2b54a}

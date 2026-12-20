@@ -98,11 +98,10 @@ export function createCapsuleDeviceStore({storage,key,now=()=>new Date().toISOSt
  return Object.freeze({key,load,save,remove});
 }
 
-// The caller supplies a stable authenticated opaque scope. Demo storage is a
-// distinct explicit scope; no production account shares it. File URLs and
+// The caller supplies the authenticated opaque scope. File URLs and
 // browsers without transactional cross-tab locking do not silently fall back.
 export function createBrowserCapsuleDeviceStore(scope,{browser=globalThis}={}){
- if(scope!=='demo'&&!(typeof scope==='string'&&/^(?:[a-f0-9]{32}|[a-f0-9]{64})$/.test(scope)))return null;
+ if(!(typeof scope==='string'&&/^(?:[a-f0-9]{32}|[a-f0-9]{64})$/.test(scope)))return null;
  let storage,locks,location;
  try{
   location=browser.location;
