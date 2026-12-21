@@ -93,9 +93,9 @@
   grid-template-columns: minmax(0, 1fr);
   min-height: clamp(380px, 42vw, 490px);
   isolation: isolate;
-  background: #101a18;
+  background: #051224;
 }
-.hero-access .hero-content { max-width: 660px; }
+.hero-access .hero-content { max-width: min(660px, 51%); }
 .hero-access .hero-description { color: #e0e9e4; }
 .hero-access .button.quiet { background-color: #131d1b; }
 .hero-access::before,
@@ -108,24 +108,30 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center 61%;
+  object-position: center 34%;
   z-index: -2;
 }
 .hero-access::before {
   content: "";
-  background: linear-gradient(90deg, #090e0df7, #090e0deb 35%, #090e0d80 60%, #090e0d00 83%);
+  background: linear-gradient(90deg, #030f20f7 4%, #051225eb 30%, #041327a6 48%, #0311261f 60%, transparent 76%);
   z-index: -1;
 }
-@media (max-width: 760px) {
-  .hero-access .hero-content { padding-block: 104px 26px; }
-  .hero-backdrop { object-position: 77% center; }
+@media screen and (max-width: 860px) {
+  .hero-access .hero-content {
+    max-width: 660px;
+    padding-block: clamp(165px, 47vw, 232px) 24px;
+  }
+  .hero-backdrop {
+    height: clamp(185px, 55vw, 260px);
+    object-position: 76% 32%;
+  }
   .hero-access::before {
-    background: linear-gradient(180deg, #09141224, #091412e8 31%, #091412 78%);
+    background: linear-gradient(to bottom, transparent clamp(88px, 28vw, 142px), #051224 clamp(175px, 50vw, 242px));
   }
 }
 @media print {
   .hero.hero-access { min-height: 0; background: #fff; }
-  .hero-access .hero-content { padding-block: 1rem; }
+  .hero-access .hero-content { max-width: 660px; padding-block: 1rem; }
   .hero-access .hero-description { color: #111; }
   .hero-access::before,
   .hero-backdrop { display: none; }

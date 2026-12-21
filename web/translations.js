@@ -125,6 +125,15 @@ Object.assign(pt, {
   checking:"Estamos a verificar se há uma sessão aberta. Já pode introduzir o seu endereço de e-mail.",
   loginInitializing:"O início de sessão está a carregar. Recarregue a página se o botão continuar desativado."
 });
+for (const [locale, payment_change, voucher_code, payment_channel] of [
+  [it, "Richiesta di pagare su nuove coordinate bancarie", "Richiesta di comunicare il codice di una carta regalo", "Avviso che rimanda a un link del messaggio per il pagamento"],
+  [en, "Request to pay using new bank details", "Request to share a gift card code", "Notice directing payment through a link in the message"],
+  [fr, "Demande de paiement sur de nouvelles coordonnées bancaires", "Demande du code d’une carte cadeau", "Avis invitant à payer via un lien du message"],
+  [es, "Solicitud de pago a una nueva cuenta bancaria", "Solicitud del código de una tarjeta regalo", "Aviso que pide pagar mediante un enlace del mensaje"],
+  [pt, "Pedido de pagamento para uma nova conta bancária", "Pedido do código de um cartão presente", "Aviso que pede o pagamento através de um link da mensagem"],
+]) {
+  Object.assign(locale.indicators, {payment_change, voucher_code, payment_channel});
+}
 const scannerCopy = [
   [it, "Nessun segnale riconosciuto", "Apri tu l’app ufficiale", "Usa l’app che conosci già. Lascia da parte i link e i recapiti ricevuti.",
     "Pulisci", "Canali ufficiali AETERNA", "Configuratore", "Solo con «Avvia analisi» invii al server AETERNA tutti i campi di testo compilati, incluso il testo estratto. La foto resta sul dispositivo.",
