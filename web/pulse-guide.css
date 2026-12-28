@@ -11,7 +11,7 @@
     min-height:365px;padding:clamp(22px,3vw,38px);isolation:isolate;
   }
   html:not([data-preview-case]) .ov-hero .ov-landscape{
-    inset:0 0 0 auto;width:55%;background:url('/assets/assets/guardian-pulse.png') right top/201% auto no-repeat;background-image:image-set(url('/assets/assets/guardian-pulse.webp') type('image/webp'), url('/assets/assets/guardian-pulse.png') type('image/png'));
+    inset:0 0 0 auto;width:55%;background:url('/assets/assets/guardian-pulse.png') right top/201% auto no-repeat;background-image:image-set(url('/assets/assets/guardian-pulse-1080.webp') type('image/webp'), url('/assets/assets/guardian-pulse.png') type('image/png'));
     mask-image:linear-gradient(90deg,transparent 11%,#000 55%);
   }
   html:not([data-preview-case]) .ov-hero .ov-landscape:after{
@@ -31,6 +31,8 @@
   html:not([data-preview-case]) #journey-root .ov-task{max-width:100%;padding-top:96px}
   html:not([data-preview-case]) .ov-hero .ov-landscape{width:80%;height:230px}
   html:not([data-preview-case]) .ov-hero .ov-landscape:after{background:linear-gradient(0deg,#081628 10%,transparent)}
+}
+@media screen and (max-width:760px){
   #journey-root .core-more-nav summary#ov-more{width:auto;padding-inline:4px}
   #journey-root .core-more-nav summary#ov-more span{position:static;clip-path:none;width:auto;height:auto;margin:0;font-size:.81rem}
 }

@@ -1,11 +1,37 @@
 import {MESSAGES,normaliseLocale,translate} from "./translations.js";
 import {composeScan,validateScan,createGeneration,legacyClean,cleanAddress,isTerminalClear,validResult,formatExpiry,MAX_SCAN_CHARACTERS,imageDimensions,safeImageDimensions,displayPlan} from "./portal-core.js";
 
-import {createWorkspace} from "./workspace.js";
 const $=(id)=>document.getElementById(id);
 const generation=createGeneration();
 const state={locale:"it",csrf:null,account:null,challenge:null,operation:null,remoteUncertain:false,scanController:null,clearController:null,authController:null,sessionController:null,logoutBusy:false,authBusy:false,scanning:false,clearing:false,ocrWorker:null,ocrPending:null,ocrBusy:false,ocrTimer:null,blobUrls:new Set(),statusKeys:new Map()};
-const journey=createWorkspace({root:$("journey-root"),getLocale:()=>state.locale,profileRequest:(path,options={})=>request(path,{timeoutMs:35000,...options}),deviceRequest:()=>request('/api/workspace/resume-scope',{timeoutMs:35000}),onViewChange:view=>{$("scanner-surface").hidden=view!=="scanner";}});
+let journey, workspaceReady;
+
+// Fetch the workspace while the user retrieves their code, or on session restore.
+// The public screen needs neither these modules nor the signed-in styles.
+function prepareWorkspace(){
+  if(workspaceReady)return workspaceReady;
+  const styles=$("workspace-styles").content.cloneNode(true);
+  const loaded=Array.from(styles.querySelectorAll("link"),link=>new Promise((resolve,reject)=>{
+    link.addEventListener("load",resolve,{once:true});
+    link.addEventListener("error",reject,{once:true});
+  }));
+  document.head.append(styles);
+  workspaceReady=Promise.all([import("./workspace.js"),...loaded])
+    .then(([module])=>module.createWorkspace)
+    .catch(()=>null);
+  return workspaceReady;
+}
+
+async function ensureWorkspace(){
+  if(journey)return;
+  let timer;
+  try{
+    const createWorkspace=await Promise.race([prepareWorkspace(),
+      new Promise(resolve=>{timer=setTimeout(()=>resolve(null),30000);})]);
+    if(!createWorkspace)throw new ApiError("WORKSPACE_LOAD");
+    journey??=createWorkspace({root:$("journey-root"),getLocale:()=>state.locale,profileRequest:(path,options={})=>request(path,{timeoutMs:35000,...options}),deviceRequest:()=>request('/api/workspace/resume-scope',{timeoutMs:35000}),onViewChange:view=>{$("scanner-surface").hidden=view!=="scanner";}});
+  }finally{clearTimeout(timer);}
+}
 const LOCALE_KEY="aeterna.core.locale";
 const timeout=(ms)=>new Promise(resolve=>setTimeout(resolve,ms));
 class ApiError extends Error{constructor(code,status=0){super(code);this.code=code;this.status=status;}}
@@ -41,6 +67,7 @@ function refreshLogin(){
   if(recentLogins.size)loginTimer=setTimeout(refreshLogin,1000);
 }
 function openCode(id,message){
+  void prepareWorkspace();
   state.challenge=id;
   $("email").value="";
   $("code").value="";
@@ -88,7 +115,7 @@ function stopAuthRequest(){
 function updateControls(){const permitted=!!state.account&&(state.account.unlimited===true||Number(state.account.scans_remaining)>0);$("scan-button").disabled=!permitted||state.scanning||state.clearing||state.logoutBusy||state.ocrBusy||state.remoteUncertain;$("ocr-button").disabled=!state.account||state.scanning||state.clearing||state.ocrBusy||state.logoutBusy;$("scan-image").disabled=state.ocrBusy||state.scanning;
 for(const field of $("scan-form").querySelectorAll('input[type="text"],textarea'))field.disabled=state.scanning;
 $("scan-form").setAttribute("aria-busy",String(state.scanning||state.ocrBusy));$("logout").disabled=state.logoutBusy;$("clear-button").disabled=state.clearing;}
-function showLoggedOut(){journey.clear();state.account=null;state.csrf=null;resetLoginForm();$("protected-area").hidden=true;$("login-panel").hidden=false;$("login-action").hidden=false;$("logout").hidden=true;$("account-plan").textContent="—";$("account-expires").textContent="—";$("account-credits").textContent="—";updateControls();}
+function showLoggedOut(){journey?.clear();state.account=null;state.csrf=null;resetLoginForm();$("protected-area").hidden=true;$("login-panel").hidden=false;$("login-action").hidden=false;$("logout").hidden=true;$("account-plan").textContent="—";$("account-expires").textContent="—";$("account-credits").textContent="—";updateControls();}
 function showAuthenticated(payload) {
   if (payload?.authenticated !== true || typeof payload.csrf_token !== "string" || !payload.account) throw new ApiError("INVALID_RESPONSE");
   state.csrf = payload.csrf_token;
@@ -107,14 +134,14 @@ function showAuthenticated(payload) {
   $("core-view-title")?.focus({preventScroll:true});
   window.scrollTo(0, 0);
   const sessionAccount = state.csrf;
-  request("/api/services", {timeoutMs:25000}).then(data => {
+  request("/api/services", {timeoutMs:35000}).then(data => {
     if (state.csrf === sessionAccount) journey.setServices(data);
   }).catch(() => {
     if (state.csrf === sessionAccount) journey.setServices({ok:false, source_available:false, orders:[]});
   });
 }
 function renderAccount(){if(!state.account)return;journey.refreshAccount(state.account);const account=state.account;const noExpiry={it:"Crediti senza scadenza",en:"Credits do not expire",fr:"Crédits sans date d’expiration",es:"Créditos sin caducidad",pt:"Créditos sem prazo de validade"};$("account-plan").textContent=displayPlan(account.plan)||t("unknown");$("account-expires").textContent=account.plan==="scanner_10"&&account.unlimited===false&&account.expires_at===null?(noExpiry[state.locale]||noExpiry.it):(formatExpiry(account.expires_at,state.locale)||t("unknown"));$("account-credits").textContent=account.unlimited===true?t("unlimited"):Number.isInteger(account.scans_remaining)&&account.scans_remaining>=0?new Intl.NumberFormat(state.locale).format(account.scans_remaining):t("unknown");updateControls();}
-function translatePage(){journey.setLocale(state.locale);document.documentElement.lang=state.locale;document.querySelectorAll("[data-legal-document]").forEach(link=>{link.href="https://config.aeternadigitallegacy.com/"+link.dataset.legalDocument+"-"+state.locale+".html";});$("language").value=state.locale;for(const el of document.querySelectorAll("[data-i18n]")){const value=t(el.dataset.i18n);if(value)el.textContent=value;}$("language").setAttribute("aria-label",t("language"));for(const [id,item]of state.statusKeys)status(id,item.key,item.kind);for(const el of document.querySelectorAll("[data-result-key]")){el.textContent=t(el.dataset.resultKey)||t(el.dataset.fallback||"unknownIndicator");}renderAccount();updateCounter();}
+function translatePage(){journey?.setLocale(state.locale);document.documentElement.lang=state.locale;document.querySelectorAll("[data-legal-document]").forEach(link=>{link.href="https://config.aeternadigitallegacy.com/"+link.dataset.legalDocument+"-"+state.locale+".html";});$("language").value=state.locale;for(const el of document.querySelectorAll("[data-i18n]")){const value=t(el.dataset.i18n);if(value)el.textContent=value;}$("language").setAttribute("aria-label",t("language"));for(const [id,item]of state.statusKeys)status(id,item.key,item.kind);for(const el of document.querySelectorAll("[data-result-key]")){el.textContent=t(el.dataset.resultKey)||t(el.dataset.fallback||"unknownIndicator");}renderAccount();updateCounter();}
 async function request(path,{body,signal,csrf=state.csrf,timeoutMs=15000,keepalive=false}={}){
   const controller=new AbortController();const abort=()=>controller.abort();signal?.addEventListener("abort",abort,{once:true});if(signal?.aborted)controller.abort();
   const timer=setTimeout(()=>controller.abort(),timeoutMs);
@@ -194,12 +221,18 @@ $("code-form").addEventListener("submit",async(event)=>{
   const controller=startAuthRequest();
   status("auth-status","verifying");
   try{
+    // Keep the code usable if the workspace failed to download.
+    await ensureWorkspace();
+    if(state.authController!==controller)return;
     const data=await request("/api/auth/verify",{body:{challenge_id:state.challenge,code},csrf:null,signal:controller.signal,timeoutMs:25000});
     if(state.authController===controller)showAuthenticated(data);
   }catch(error){
     if(state.authController!==controller)return;
     $("code").value="";
-    errorStatus("auth-status",error);
+    if(error.code==="WORKSPACE_LOAD"){
+      status("global-status","workspaceFailed","warning");
+      status("auth-status","workspaceFailed","error");
+    }else errorStatus("auth-status",error);
   }finally{finishAuthRequest(controller);}
 });
 $("change-email").addEventListener("click",()=>{
@@ -250,7 +283,7 @@ $("ocr-button").addEventListener("click",async()=>{
     worker.postMessage({image,language},[image]);image=null;
   }catch{file=null;finish("ocrFailed","warning");}
 });
-$("logout").addEventListener("click",async()=>{if(state.logoutBusy)return;if(!await journey.confirmLeave())return;journey.clear();state.logoutBusy=true;const operation=state.operation;const csrf=state.csrf;localClear();state.authController?.abort();$("email").value="";$("code").value="";state.challenge=null;$("protected-area").hidden=true;status("global-status","logoutWorking");updateControls();if(operation&&csrf)await remoteClear(operation,csrf,false);try{await request("/api/auth/logout",{body:{},csrf,timeoutMs:18000});state.operation=null;showLoggedOut();status("global-status","logoutDone","success");}catch{showLoggedOut();state.csrf=csrf;$("logout").hidden=false;status("global-status","logoutUncertain","warning");}finally{state.logoutBusy=false;updateControls();}});
+$("logout").addEventListener("click",async()=>{if(state.logoutBusy)return;if(journey&&!await journey.confirmLeave())return;journey?.clear();state.logoutBusy=true;const operation=state.operation;const csrf=state.csrf;localClear();state.authController?.abort();$("email").value="";$("code").value="";state.challenge=null;$("protected-area").hidden=true;status("global-status","logoutWorking");updateControls();if(operation&&csrf)await remoteClear(operation,csrf,false);try{await request("/api/auth/logout",{body:{},csrf,timeoutMs:18000});state.operation=null;showLoggedOut();status("global-status","logoutDone","success");}catch{showLoggedOut();state.csrf=csrf;$("logout").hidden=false;status("global-status","logoutUncertain","warning");}finally{state.logoutBusy=false;updateControls();}});
 $("language").addEventListener("change",()=>{state.locale=normaliseLocale($("language").value);try{localStorage.setItem(LOCALE_KEY,state.locale);}catch{}translatePage();refreshLogin();});
 async function restoreSession(){
   stopSessionRestore();
@@ -260,12 +293,16 @@ async function restoreSession(){
   try{
     const payload=await request("/api/session",{timeoutMs:20000,signal:controller.signal});
     if(state.sessionController!==controller)return;
-    if(payload.authenticated===true)showAuthenticated(payload);
+    if(payload.authenticated===true){
+      await ensureWorkspace();
+      if(state.sessionController===controller)showAuthenticated(payload);
+    }
     else status("global-status","ready");
   }catch(error){
     if(state.sessionController!==controller)return;
     if(state.account)showLoggedOut();
-    if(error.status===401||error.status===403)status("global-status",translate(state.locale,`errors.${error.code}`)?`errors.${error.code}`:"sessionEnded","warning");
+    if(error.code==="WORKSPACE_LOAD")status("global-status","workspaceFailed","warning");
+    else if(error.status===401||error.status===403)status("global-status",translate(state.locale,`errors.${error.code}`)?`errors.${error.code}`:"sessionEnded","warning");
     else errorStatus("global-status",error);
   }finally{
     if(state.sessionController===controller){
@@ -274,7 +311,7 @@ async function restoreSession(){
     }
   }
 }
-window.addEventListener("pagehide",()=>{journey.clear();const operation=state.operation;const csrf=state.csrf;localClear();$("email").value="";$("code").value="";resetLoginForm();stopSessionRestore();stopAuthRequest();if(operation&&csrf){fetch(`/api/scans/${encodeURIComponent(operation)}/clear`,{method:"POST",credentials:"same-origin",cache:"no-store",headers:{"Content-Type":"application/json","X-CSRF-Token":csrf},body:"{}",keepalive:true}).catch(()=>{});}});
+window.addEventListener("pagehide",()=>{journey?.clear();const operation=state.operation;const csrf=state.csrf;localClear();$("email").value="";$("code").value="";resetLoginForm();stopSessionRestore();stopAuthRequest();if(operation&&csrf){fetch(`/api/scans/${encodeURIComponent(operation)}/clear`,{method:"POST",credentials:"same-origin",cache:"no-store",headers:{"Content-Type":"application/json","X-CSRF-Token":csrf},body:"{}",keepalive:true}).catch(()=>{});}});
 window.addEventListener("pageshow",event=>{if(event.persisted){localClear();showLoggedOut();restoreSession();}});
 translatePage();
 $("login-initializing").hidden=true;

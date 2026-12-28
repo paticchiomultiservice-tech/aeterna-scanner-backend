@@ -63,7 +63,7 @@
 .ov-seal-head {display:flex;align-items:center;gap:19px;margin-bottom:16px}
 .ov-seal {isolation:isolate;position:relative;display:grid;place-items:center;width:92px;aspect-ratio:1;flex:none;overflow:hidden;border-radius:50%;background:radial-gradient(#39362A,transparent 70%)}
 .ov-seal svg {width:100%;height:100%;color:#D8BC74}
-.ov-seal::after {content:"";position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;background:center / 190% auto no-repeat url('/assets/assets/logo.png')}
+.ov-seal::after {content:"";position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;background:center / 190% auto no-repeat url('/assets/assets/logo-384.png')}
 #journey-root :is(.ov-summary,.ov-memory,.ov-pass-intro) h4 {font:400 clamp(1.5rem,2vw,1.9rem)/1.15 Georgia,serif;letter-spacing:-.02em;color:var(--ov-ink);margin:0 0 8px}
 #journey-root .ov-summary p,#journey-root .ov-memory p {color:var(--ov-muted);font-size:.93rem;line-height:1.5;margin:0}
 #journey-root .ov-summary ul,#journey-root .ov-areas {list-style:none;padding:0;margin:0}

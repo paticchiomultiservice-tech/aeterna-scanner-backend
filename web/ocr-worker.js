@@ -14,7 +14,9 @@ self.onmessage=async(event)=>{
     worker=await Tesseract.createWorker(language==="eng"?"eng":`${language}+eng`,1,{
       workerPath:"/assets/vendor/worker.min.js",corePath:"/assets/vendor/core",langPath:"/assets/vendor/lang",workerBlobURL:false,cacheMethod:"none",gzip:true,
       logger:message=>{if(typeof message.progress==="number")self.postMessage({type:"progress",progress:Math.max(0,Math.min(1,message.progress))});}
-    });
+    // Italian traineddata requests a custom word list absent from this distribution.
+    // Keep the built-in Italian and English dictionaries and skip only that optional file.
+    },language==='ita'?{user_words_suffix:""}:{});
     const result=await worker.recognize(image);
     image=null;
     const text=typeof result?.data?.text==="string"?result.data.text.trim():"";
