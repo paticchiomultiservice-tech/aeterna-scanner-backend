@@ -1,0 +1,31 @@
+{
+  "id": "/",
+  "name": "AETERNA Pulse",
+  "short_name": "Pulse",
+  "lang": "it",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#07254e",
+  "theme_color": "#07254e",
+  "icons": [
+    {
+      "src": "/assets/icone/pulse-v1-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/icone/pulse-v1-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/icone/pulse-v1-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

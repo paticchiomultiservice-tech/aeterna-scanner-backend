@@ -282,7 +282,7 @@ class PrivacyMiddleware:
                     (b"x-frame-options", b"DENY"),
                     (b"strict-transport-security", b"max-age=31536000"),
                     (b"permissions-policy", b"camera=(), microphone=(), geolocation=(), payment=()"),
-                    (b"content-security-policy", b"default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; script-src-attr 'none'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self' blob:; font-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"),
+                    (b"content-security-policy", b"default-src 'none'; manifest-src 'self'; script-src 'self' 'wasm-unsafe-eval'; script-src-attr 'none'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self' blob:; font-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"),
                 ])
                 event = {**event, "headers": response_headers}
             await send(event)
